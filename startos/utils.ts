@@ -87,4 +87,7 @@ user.is_superuser = True
 user.is_active = True
 user.set_password(os.environ["ADMIN_PASS"])
 user.save()
+# InvenTree's signal does not create this under "manage.py shell"; login needs it
+from users.models import UserProfile
+UserProfile.objects.get_or_create(user=user)
 `
