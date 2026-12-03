@@ -49,7 +49,7 @@ fi
 
 // Applies an uploaded backup. Runs only while an import is pending.
 export const importScript = `
-set -e
+set -eo pipefail
 cd ${dataDir}
 test -f ${importDbFile}
 test -f ${importMediaFile}
@@ -58,8 +58,10 @@ tar -tzf ${importMediaFile} > /dev/null
 if [ -f ${importPluginsFile} ]; then cp ${importPluginsFile} plugins.txt; fi
 if [ -f ${importSecretFile} ]; then cp ${importSecretFile} secret_key.txt; fi
 PGPASSWORD="$INVENTREE_DB_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$INVENTREE_DB_USER" -d "$INVENTREE_DB_NAME" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+# Not "manage.py dbrestore": it keeps ownership, and the source server's
+# database role does not exist here
+gunzip -c ${importDbFile} | PGPASSWORD="$INVENTREE_DB_PASSWORD" pg_restore -h 127.0.0.1 -U "$INVENTREE_DB_USER" -d "$INVENTREE_DB_NAME" --no-owner --no-privileges --single-transaction --exit-on-error
 cd /home/inventree/src/backend/InvenTree
-python manage.py dbrestore --noinput --uncompress -I ${dataDir}/${importDbFile}
 python manage.py mediarestore --noinput --uncompress -I ${dataDir}/${importMediaFile}
 `
 
