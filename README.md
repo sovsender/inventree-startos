@@ -25,7 +25,7 @@
 
 ## Image and Container Runtime
 
-Upstream images, unmodified, for x86_64 and aarch64: `inventree/inventree`, `postgres`, `redis`, `caddy`. Subcontainers: `postgres-sub`, `redis-sub` (no persistence), `server-sub` (gunicorn), `worker-sub` (`invoke worker`), `proxy-sub` (Caddy). Before the server starts, oneshots run in order: `prepare` (directories, config, plugin virtualenv), `import` (only when a backup was uploaded), `plugins` (installs `plugins.txt`), `migrate` (database migrations and static files), `admin` (applies a new admin password).
+Upstream images, unmodified, for x86_64 and aarch64: `inventree/inventree`, `postgres`, `redis`, `caddy`. Subcontainers: `postgres-sub`, `redis-sub` (no persistence), `server-sub` (gunicorn), `worker-sub` (`invoke worker`), `proxy-sub` (Caddy). Before the server starts, oneshots run in order: `prepare` (directories, config, plugin virtualenv), `import` (only when a backup was uploaded), `plugins` (installs `plugins.txt`), `migrate` (database migrations and static files), `patch-plugins` (adapts the `continouous-stock-adjustment` 0.3 scan plugin to this InvenTree version), `admin` (applies a new admin password).
 
 ## Volume and Data Layout
 
@@ -55,6 +55,7 @@ Run **Set Admin Password** (a critical task), start the service, and sign in as 
 
 ## Actions
 
+- **Print Labels** (service running): makes a PDF from a part label sheet (a merged report template for parts) for the chosen parts or `IPN` ranges. "Labels already used" replaces the template's `skip=N` for that printout only.
 - **Set Admin Password**: generates a password for `admin`, creating the account if needed. Safe to repeat; each run replaces the password and restarts a running service.
 - **Set Primary URL**: the address used in links InvenTree creates.
 - **Configure SMTP**: disabled, the StartOS system SMTP, or a custom server.
@@ -76,6 +77,7 @@ StartOS backups hold a `pg_dump` of the database plus the `main` and `startos` v
 
 ## Limitations and Differences
 
+- The scan plugin `continouous-stock-adjustment` 0.3 is rewritten on each start to record stock history with InvenTree's current API. A plugin installed from the web page is patched at the next restart.
 - Single sign-on is not configured by the package.
 - USB label printers and scanners attached to the server are not supported.
 - Plugin installation needs internet access; if it fails the service still starts and retries next time.
@@ -95,7 +97,7 @@ file_models: [store.json]
 startos_managed_env_vars: [INVENTREE_DB_*, INVENTREE_CACHE_*, INVENTREE_ALLOWED_HOSTS, INVENTREE_TRUSTED_ORIGINS, INVENTREE_SITE_URL, INVENTREE_EMAIL_*, INVENTREE_PLUGINS_ENABLED, INVENTREE_AUTO_UPDATE, INVENTREE_LOG_LEVEL, INVENTREE_GUNICORN_WORKERS, INVENTREE_BACKGROUND_WORKERS, INVENTREE_USE_X_FORWARDED_PROTO]
 dependencies: []
 interfaces: {ui: 80}
-actions: [set-admin-password, set-primary-url, manage-smtp, import-backup]
+actions: [print-labels, set-admin-password, set-primary-url, manage-smtp, import-backup]
 tasks: [set-admin-password]
 health_checks: [server, worker, proxy]
 ```

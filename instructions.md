@@ -17,6 +17,10 @@ One **Web Interface** with the InvenTree web app and REST API. The database, bac
 3. Open the **Web Interface** and sign in as `admin`.
 4. If you use links, QR codes with addresses, or email, run **Set Primary URL** and **Configure SMTP**.
 
+## Printing labels
+
+Run **Print Labels**, pick the sheet and parts (or type part numbers), and enter how many labels are already used on the sheet. Download the PDF and print it at actual size.
+
 ## Moving from another InvenTree
 
 1. On the old server, run `invoke backup`. Collect the newest database and media files, and `plugins.txt` if you use plugins.

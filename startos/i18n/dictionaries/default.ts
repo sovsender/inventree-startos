@@ -34,6 +34,19 @@ const dict = {
   'Choose the address InvenTree uses in links it creates': 30,
   URL: 31,
   'Waiting for the background worker': 32,
+  'InvenTree did not return a result': 33,
+  'There is no enabled label sheet for parts': 34,
+  'Label sheet': 35,
+  'Labels already used on the first sheet': 36,
+  'Counted left to right, top to bottom': 37,
+  Parts: 38,
+  'Or type part numbers': 39,
+  'For example: INV00001, INV00005-INV00012': 40,
+  'Copies of each': 41,
+  'Print Labels': 42,
+  'Make a PDF of part labels to print': 43,
+  'Labels ready': 44,
+  'Print at actual size (100%). Labels:': 45,
 } as const
 
 /**

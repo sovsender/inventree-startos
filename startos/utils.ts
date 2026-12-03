@@ -95,3 +95,102 @@ user.save()
 from users.models import UserProfile
 UserProfile.objects.get_or_create(user=user)
 `
+
+export const appEnv = (dbPassword: string): Record<string, string> => ({
+  PATH: `${venvDir}/bin:/root/.local/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin`,
+  INVENTREE_DB_ENGINE: 'postgresql',
+  INVENTREE_DB_NAME: dbName,
+  INVENTREE_DB_USER: dbUser,
+  INVENTREE_DB_PASSWORD: dbPassword,
+  INVENTREE_DB_HOST: '127.0.0.1',
+  INVENTREE_DB_PORT: '5432',
+  INVENTREE_CACHE_ENABLED: 'True',
+  INVENTREE_CACHE_HOST: '127.0.0.1',
+  INVENTREE_CACHE_PORT: '6379',
+  INVENTREE_PLUGINS_ENABLED: 'True',
+  INVENTREE_AUTO_UPDATE: 'False',
+  INVENTREE_LOG_LEVEL: 'WARNING',
+})
+
+// continouous-stock-adjustment 0.3 records history with a model InvenTree 1.7
+// removed. Rewrite that block with InvenTree's own API. Does nothing when the
+// plugin is absent or no longer uses the model.
+export const patchPython = String.raw`
+import glob, re
+for path in glob.glob("${venvDir}/lib/python*/site-packages/continouous_stock_adjustment/views.py"):
+    src = open(path).read()
+    if "StockItemTracking" not in src:
+        continue
+    new = """with item.tracking_event(
+                        StockHistoryCode.STOCK_REMOVE,
+                        request.user,
+                        deltas={'removed': float(to_remove)},
+                        notes=f'Removed via barcode scan: {barcode}',
+                        quantity=float(new_quantity),
+                    ):
+                        item.save()
+
+                    """
+    out, n = re.subn(r"item\.save\(\)\s*# Create tracking entry.*?(?=# Check if stock item is now empty)", lambda m: new, src, flags=re.S)
+    out = out.replace("import StockItem, StockItemTracking", "import StockItem")
+    if n != 1 or "StockItemTracking" in out:
+        print("WARNING: the scan plugin changed; it was not patched")
+        continue
+    compile(out, path, "exec")
+    open(path, "w").write(out)
+    print("Patched the scan plugin for this InvenTree version")
+`
+
+// Used by the Print Labels action. Mirrors ReportTemplate.render, with the
+// template's "skip=N" replaced for this printout only.
+export const labelPython = String.raw`
+import json, os, re
+from django.template import engines
+from weasyprint import HTML
+from part.models import Part
+from report.models import ReportTemplate
+from report.fetcher import InvenTreeURLFetcher
+
+def result(value):
+    print("RESULT:" + json.dumps(value))
+
+def main():
+    req = json.loads(os.environ["LABEL_REQUEST"])
+    sheets = ReportTemplate.objects.filter(enabled=True, model_type="part", merge=True)
+    parts = Part.objects.exclude(IPN="").exclude(IPN=None).order_by("IPN")
+    if req["op"] == "choices":
+        return result({
+            "templates": {str(t.pk): t.name for t in sheets},
+            "parts": {str(p.pk): f"{p.IPN} - {p.name}" for p in parts},
+        })
+    template = sheets.get(pk=int(req["template"]))
+    by_ipn = {p.IPN.upper(): p for p in parts}
+    chosen = list(parts.filter(pk__in=[int(i) for i in req["parts"]]))
+    for token in re.split(r"[,\s]+", (req.get("numbers") or "").strip().upper()):
+        if not token:
+            continue
+        if token in by_ipn:
+            chosen.append(by_ipn[token])
+            continue
+        ends = token.split("-")
+        if len(ends) == 2 and ends[0] in by_ipn and ends[1] in by_ipn:
+            found = [p for k, p in sorted(by_ipn.items()) if ends[0] <= k <= ends[1]]
+            if found:
+                chosen.extend(found)
+                continue
+        return result({"error": f"Unknown part number or range: {token}"})
+    items = [p for p in chosen for _ in range(int(req["copies"]))]
+    if not items:
+        return result({"error": "Choose at least one part"})
+    if len(items) > 300:
+        return result({"error": "At most 300 labels at a time"})
+    source = template.get_template_content()
+    source = re.sub(r"with skip=\d+", "with skip=%d" % int(req["used"]), source)
+    contexts = [template.get_plugin_context(p, p.report_context()) for p in items]
+    context = {**template.base_context(), **template.get_report_context(), "instances": contexts}
+    html = engines["django"].from_string(source).render(context)
+    HTML(string=html, url_fetcher=InvenTreeURLFetcher()).write_pdf(req["output"])
+    result({"count": len(items)})
+
+main()
+`

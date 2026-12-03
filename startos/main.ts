@@ -8,12 +8,14 @@ import {
   adminPython,
   adminUsername,
   apiPort,
+  appEnv,
   appMounts,
   dataDir,
   dbName,
   dbUser,
   importDir,
   importScript,
+  patchPython,
   pluginScript,
   prepareScript,
   uiPort,
@@ -77,19 +79,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const siteUrl = await primaryUrl.bestUsable(effects).const()
 
   const env: Record<string, string> = {
-    PATH: `${venvDir}/bin:/root/.local/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin`,
-    INVENTREE_DB_ENGINE: 'postgresql',
-    INVENTREE_DB_NAME: dbName,
-    INVENTREE_DB_USER: dbUser,
-    INVENTREE_DB_PASSWORD: dbPassword,
-    INVENTREE_DB_HOST: '127.0.0.1',
-    INVENTREE_DB_PORT: '5432',
-    INVENTREE_CACHE_ENABLED: 'True',
-    INVENTREE_CACHE_HOST: '127.0.0.1',
-    INVENTREE_CACHE_PORT: '6379',
-    INVENTREE_PLUGINS_ENABLED: 'True',
-    INVENTREE_AUTO_UPDATE: 'False',
-    INVENTREE_LOG_LEVEL: 'WARNING',
+    ...appEnv(dbPassword),
     INVENTREE_GUNICORN_WORKERS: '2',
     INVENTREE_BACKGROUND_WORKERS: '2',
     INVENTREE_USE_X_FORWARDED_PROTO: 'True',
@@ -216,6 +206,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
       exec: sh('set -e; invoke migrate; invoke static'),
       requires: ['plugins'],
     })
+    .addOneshot('patch-plugins', {
+      subcontainer: serverSub,
+      exec: { command: ['python', '-c', patchPython], env },
+      requires: ['migrate'],
+    })
     .addOneshot('admin', {
       subcontainer: serverSub,
       exec: {
@@ -237,7 +232,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
           return null
         },
       },
-      requires: ['migrate'],
+      requires: ['patch-plugins'],
     })
     .addDaemon('server', {
       subcontainer: serverSub,
