@@ -1,0 +1,101 @@
+<p align="center">
+  <img src="icon.svg" alt="InvenTree Logo" width="21%">
+</p>
+
+# InvenTree on StartOS
+
+> Everything not listed in this document should behave the same as upstream InvenTree.
+> If a feature, setting, or behavior is not mentioned here, the upstream
+> documentation is accurate and fully applicable — see the Documentation section of
+> `instructions.md` for links.
+
+## Table of Contents
+
+- [Image and Container Runtime](#image-and-container-runtime)
+- [Volume and Data Layout](#volume-and-data-layout)
+- [File Models](#file-models)
+- [Dependencies](#dependencies)
+- [Network Access and Interfaces](#network-access-and-interfaces)
+- [Installation and First-Run Flow](#installation-and-first-run-flow)
+- [Actions](#actions)
+- [Tasks](#tasks)
+- [Health Checks](#health-checks)
+- [Backups and Restore](#backups-and-restore)
+- [Limitations and Differences](#limitations-and-differences)
+
+## Image and Container Runtime
+
+Upstream images, unmodified, for x86_64 and aarch64: `inventree/inventree`, `postgres`, `redis`, `caddy`. Subcontainers: `postgres-sub`, `redis-sub` (no persistence), `server-sub` (gunicorn), `worker-sub` (`invoke worker`), `proxy-sub` (Caddy). Before the server starts, oneshots run in order: `prepare` (directories, config, plugin virtualenv), `import` (only when a backup was uploaded), `plugins` (installs `plugins.txt`), `migrate` (database migrations and static files), `admin` (applies a new admin password).
+
+## Volume and Data Layout
+
+| Volume | Contents |
+|---|---|
+| `main` | `/home/inventree/data`: media, static files, `config.yaml`, `secret_key.txt`, `plugins.txt`, backups made inside InvenTree |
+| `db` | Postgres cluster |
+| `venv` | Python environment holding installed plugins; rebuilt when needed |
+| `startos` | `store.json` |
+
+## File Models
+
+- `store.json` (`startos` volume): database password, admin password, primary URL, SMTP choice, pending flags. Written by the package.
+- `config.yaml` (`main`): copied from upstream's template once; hand edits survive. Environment variables set by the package take precedence.
+
+## Dependencies
+
+None.
+
+## Network Access and Interfaces
+
+One interface, `ui` (web app and REST API), served by Caddy on port 80; StartOS provides TLS. Postgres, Redis and gunicorn listen on loopback only. InvenTree accepts requests for the addresses enabled on the interface; the list updates when they change. IPv6 literal addresses are not supported.
+
+## Installation and First-Run Flow
+
+Run **Set Admin Password** (a critical task), start the service, and sign in as `admin`. To move an existing InvenTree here, see **Import InvenTree Backup**.
+
+## Actions
+
+- **Set Admin Password**: generates a password for `admin`, creating the account if needed. Safe to repeat; each run replaces the password and restarts a running service.
+- **Set Primary URL**: the address used in links InvenTree creates.
+- **Configure SMTP**: disabled, the StartOS system SMTP, or a custom server.
+- **Import InvenTree Backup** (service stopped): takes the database (`.psql.bin.gz`) and media (`.tar.gz`) files from `invoke backup`, optionally `plugins.txt` and `secret_key.txt`. Destructive: replaces all data on the next start, including accounts and API tokens. If it fails, it is retried on each start.
+
+## Tasks
+
+**Set Admin Password**, critical, raised while no password has been generated.
+
+## Health Checks
+
+- **Server**: gunicorn is listening.
+- **Background Worker**: InvenTree's `invoke worker-health` heartbeat.
+- **Web Interface**: Caddy is listening.
+
+## Backups and Restore
+
+StartOS backups hold a `pg_dump` of the database plus the `main` and `startos` volumes. Plugins are reinstalled from `plugins.txt` after a restore, which needs internet access.
+
+## Limitations and Differences
+
+- Single sign-on is not configured by the package.
+- USB label printers and scanners attached to the server are not supported.
+- Plugin installation needs internet access; if it fails the service still starts and retries next time.
+- Two web and two background workers (upstream's compose default is four each).
+
+---
+
+## Quick Reference for AI Consumers
+
+```yaml
+package_id: 'inventree'
+image: [inventree/inventree, postgres, redis, caddy]
+architectures: [x86_64, aarch64]
+subcontainers: [postgres-sub, redis-sub, server-sub, worker-sub, proxy-sub]
+volumes: {main: /home/inventree/data, db: /var/lib/postgresql, venv: /home/inventree/venv, startos: store.json}
+file_models: [store.json]
+startos_managed_env_vars: [INVENTREE_DB_*, INVENTREE_CACHE_*, INVENTREE_ALLOWED_HOSTS, INVENTREE_TRUSTED_ORIGINS, INVENTREE_SITE_URL, INVENTREE_EMAIL_*, INVENTREE_PLUGINS_ENABLED, INVENTREE_AUTO_UPDATE, INVENTREE_LOG_LEVEL, INVENTREE_GUNICORN_WORKERS, INVENTREE_BACKGROUND_WORKERS, INVENTREE_USE_X_FORWARDED_PROTO]
+dependencies: []
+interfaces: {ui: 80}
+actions: [set-admin-password, set-primary-url, manage-smtp, import-backup]
+tasks: [set-admin-password]
+health_checks: [server, worker, proxy]
+```

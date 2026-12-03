@@ -1,0 +1,51 @@
+# Adapted from InvenTree's contrib/container/Caddyfile. StartOS terminates TLS.
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+(cors-headers) {
+	header Allow GET,HEAD,OPTIONS
+	header Access-Control-Allow-Origin *
+	header Access-Control-Allow-Methods GET,HEAD,OPTIONS
+	header Access-Control-Allow-Headers Authorization,Content-Type,User-Agent,traceparent
+
+	@cors_preflight{args[0]} method OPTIONS
+
+	handle @cors_preflight{args[0]} {
+		respond "" 204
+	}
+}
+
+:80 {
+	encode gzip
+
+	request_body {
+		max_size 100MB
+	}
+
+	handle_path /static/* {
+		import cors-headers static
+
+		root * /var/www/data/static
+		file_server
+	}
+
+	handle_path /media/* {
+		import cors-headers media
+
+		root * /var/www/data/media
+		file_server
+
+		header Content-Disposition attachment
+
+		forward_auth 127.0.0.1:8000 {
+			uri /auth/
+		}
+	}
+
+	reverse_proxy 127.0.0.1:8000
+}

@@ -1,0 +1,30 @@
+name: Build branch
+
+# Builds for sideloading only; nothing here releases or publishes.
+on:
+  push:
+    branches: ['build']
+    paths-ignore: ['*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Start9Labs/start-technologies/.github/actions/setup-build-env@master
+      - uses: actions/checkout@v6
+      - name: Create a throwaway signing key
+        run: |
+          start-cli init-key
+          mkdir -p .startos
+          cp ~/.startos/id.key.pem .startos/build.key.pem
+      - run: npm ci
+      - run: make
+      - uses: actions/upload-artifact@v7
+        with:
+          name: inventree-s9pks
+          path: '*.s9pk'
+          retention-days: 14
