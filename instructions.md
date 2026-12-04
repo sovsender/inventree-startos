@@ -8,7 +8,7 @@
 
 ## What you get on StartOS
 
-One **Web Interface** with the InvenTree web app and REST API. The database, background worker and file server are included.
+One **Web Interface** with the InvenTree web app and REST API. The database, background worker and file server are included. The web app also opens on phones, although InvenTree designs it for tablets and desktops.
 
 ## Getting set up
 

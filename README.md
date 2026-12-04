@@ -80,6 +80,7 @@ StartOS backups hold a `pg_dump` of the database plus the `main` and `startos` v
 - The scan plugin `continouous-stock-adjustment` 0.3 is rewritten on each start to record stock history with InvenTree's current API. A plugin installed from the web page is patched at the next restart.
 - Patch problems never stop the service; they are logged as `WARNING:` by `patch-plugins`.
 - The same patch adds repeat protection, and applies such requests one at a time: a request to the plugin's `scan/` endpoint with a `scan_id` is applied at most once (the ID is kept in the part's metadata, last 500 per part), and a repeat returns the first result with `duplicate: true`. `settings/` then reports `scan_id_support: true`. Requests without a `scan_id` behave as before.
+- The web page opens on phones: upstream blocks small screens by default, and the package sets `mobile_mode` to `allow-always`.
 - Single sign-on is not configured by the package.
 - USB label printers and scanners attached to the server are not supported.
 - Plugin installation needs internet access; if it fails the service still starts and retries next time.
@@ -96,7 +97,7 @@ architectures: [x86_64, aarch64]
 subcontainers: [postgres-sub, redis-sub, server-sub, worker-sub, proxy-sub]
 volumes: {main: /home/inventree/data, db: /var/lib/postgresql, venv: /home/inventree/venv, startos: store.json}
 file_models: [store.json]
-startos_managed_env_vars: [INVENTREE_DB_*, INVENTREE_CACHE_*, INVENTREE_ALLOWED_HOSTS, INVENTREE_TRUSTED_ORIGINS, INVENTREE_SITE_URL, INVENTREE_EMAIL_*, INVENTREE_PLUGINS_ENABLED, INVENTREE_AUTO_UPDATE, INVENTREE_LOG_LEVEL, INVENTREE_GUNICORN_WORKERS, INVENTREE_BACKGROUND_WORKERS, INVENTREE_USE_X_FORWARDED_PROTO]
+startos_managed_env_vars: [INVENTREE_DB_*, INVENTREE_CACHE_*, INVENTREE_ALLOWED_HOSTS, INVENTREE_TRUSTED_ORIGINS, INVENTREE_SITE_URL, INVENTREE_EMAIL_*, INVENTREE_PLUGINS_ENABLED, INVENTREE_AUTO_UPDATE, INVENTREE_FRONTEND_SETTINGS, INVENTREE_LOG_LEVEL, INVENTREE_GUNICORN_WORKERS, INVENTREE_BACKGROUND_WORKERS, INVENTREE_USE_X_FORWARDED_PROTO]
 dependencies: []
 interfaces: {ui: 80}
 actions: [print-labels, set-admin-password, set-primary-url, manage-smtp, import-backup]

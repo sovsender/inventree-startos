@@ -120,6 +120,8 @@ export const appEnv = (dbPassword: string): Record<string, string> => ({
   INVENTREE_CACHE_PORT: '6379',
   INVENTREE_PLUGINS_ENABLED: 'True',
   INVENTREE_AUTO_UPDATE: 'False',
+  // The web page otherwise refuses to load on phones
+  INVENTREE_FRONTEND_SETTINGS: JSON.stringify({ mobile_mode: 'allow-always' }),
   INVENTREE_LOG_LEVEL: 'WARNING',
 })
 
