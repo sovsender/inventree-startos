@@ -29,3 +29,7 @@ Run **Print Labels**, pick the sheet and parts (or type part numbers), and enter
 4. Point scripts and scanners at the new address. Over HTTPS they need to trust your server's root certificate.
 
 Do not use both servers at once, or stock counts will differ.
+
+## Barcode scanning plugin
+
+If you use `inventree-continouous-stock-adjustment`, pin its version in `plugins.txt` (`inventree-continouous-stock-adjustment==0.3`) before importing. StartOS adapts that version to this InvenTree.

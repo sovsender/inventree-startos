@@ -1,5 +1,5 @@
 import { types as T } from '@start9labs/start-sdk'
-import { mkdir } from 'fs/promises'
+import { mkdir, rm } from 'fs/promises'
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
@@ -96,6 +96,11 @@ export const printLabels = sdk.Action.withInput(
   inputSpec,
   async () => null,
   async ({ effects, input }) => {
+    // Labels nobody downloaded would otherwise pile up in backups
+    await rm(sdk.volumes.main.subpath(outputDir), {
+      recursive: true,
+      force: true,
+    })
     await mkdir(sdk.volumes.main.subpath(outputDir), { recursive: true })
     const path = `${outputDir}/labels-${Date.now()}.pdf`
     const { count } = await django(effects, {

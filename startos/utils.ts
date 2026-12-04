@@ -57,10 +57,16 @@ gzip -t ${importDbFile}
 tar -tzf ${importMediaFile} > /dev/null
 if [ -f ${importPluginsFile} ]; then cp ${importPluginsFile} plugins.txt; fi
 if [ -f ${importSecretFile} ]; then cp ${importSecretFile} secret_key.txt; fi
+# Check the dump is readable, and keep what is here now, before dropping it
+gunzip -c ${importDbFile} > /tmp/import.dump
+pg_restore -l /tmp/import.dump > /dev/null
+if [ ! -f pre-import.dump ]; then
+  PGPASSWORD="$INVENTREE_DB_PASSWORD" pg_dump -Fc -h 127.0.0.1 -U "$INVENTREE_DB_USER" -d "$INVENTREE_DB_NAME" -f pre-import.tmp
+  mv pre-import.tmp pre-import.dump
+fi
 PGPASSWORD="$INVENTREE_DB_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$INVENTREE_DB_USER" -d "$INVENTREE_DB_NAME" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
 # Not "manage.py dbrestore": it keeps ownership, and the source server's
 # database role does not exist here
-gunzip -c ${importDbFile} > /tmp/import.dump
 PGPASSWORD="$INVENTREE_DB_PASSWORD" pg_restore -h 127.0.0.1 -U "$INVENTREE_DB_USER" -d "$INVENTREE_DB_NAME" --no-owner --no-privileges --single-transaction --exit-on-error /tmp/import.dump
 rm /tmp/import.dump
 cd /home/inventree/src/backend/InvenTree
@@ -116,12 +122,84 @@ export const appEnv = (dbPassword: string): Record<string, string> => ({
 // removed. Rewrite that block with InvenTree's own API. Does nothing when the
 // plugin is absent or no longer uses the model.
 export const patchPython = String.raw`
-import glob, re
-for path in glob.glob("${venvDir}/lib/python*/site-packages/continouous_stock_adjustment/views.py"):
+import glob
+import importlib.util
+import re
+
+def has_tracking_model():
+    spec = importlib.util.find_spec("stock")
+    folders = list(spec.submodule_search_locations) if spec else []
+    folders.append("/home/inventree/src/backend/InvenTree/stock")
+    for folder in folders:
+        try:
+            if "class StockItemTracking" in open(folder + "/models.py").read():
+                return True
+        except OSError:
+            pass
+    return False
+
+# Appended to the plugin's views.py. A scan sent with a "scan_id" is applied at
+# most once: the ID is saved on the part in the same transaction as the removal.
+SCAN_ID = '''
+
+# startos-scan-id
+def _startos_scan_once(original):
+    def post(self, request, *args, **kwargs):
+        from django.db import connection, transaction
+        from part.models import Part
+
+        scan_id = str(request.data.get('scan_id') or '')[:64]
+        if not scan_id:
+            return original(self, request, *args, **kwargs)
+        with transaction.atomic():
+            # One at a time: stops repeats racing each other, and two scans
+            # reading the same stock quantity
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT pg_advisory_xact_lock(hashtext(%s))', ['startos-scan'])
+            done = Part.objects.filter(metadata__scan_ids__has_key=scan_id).first()
+            if done:
+                saved = dict(done.metadata['scan_ids'][scan_id])
+                saved.pop('n', None)
+                return Response(dict(saved, duplicate=True))
+            response = original(self, request, *args, **kwargs)
+            if response.status_code >= 500:
+                transaction.set_rollback(True)
+            elif response.data.get('quantity_removed') is not None:
+                part = Part.objects.select_for_update().get(pk=response.data['part_id'])
+                metadata = dict(part.metadata or {})
+                seen = dict(metadata.get('scan_ids') or {})
+                entry = {k: response.data.get(k) for k in (
+                    'success', 'message', 'part_id', 'part_name', 'quantity_removed', 'remaining_stock')}
+                # Numbered here: jsonb loses order and a client clock can be wrong
+                entry['n'] = 1 + max((v.get('n', 0) for v in seen.values()), default=0)
+                seen[scan_id] = entry
+                newest = sorted(seen, key=lambda k: seen[k].get('n', 0))[-500:]
+                metadata['scan_ids'] = {k: seen[k] for k in newest}
+                Part.objects.filter(pk=part.pk).update(metadata=metadata)
+            return response
+    return post
+
+def _startos_settings(original):
+    def get(self, request, *args, **kwargs):
+        response = original(self, request, *args, **kwargs)
+        response.data['scan_id_support'] = True
+        return response
+    return get
+
+BarcodeScanView.post = _startos_scan_once(BarcodeScanView.post)
+PluginSettingsView.get = _startos_settings(PluginSettingsView.get)
+'''
+
+MARK = chr(10) + chr(10) + '# startos-scan-id'
+
+def patch(path):
     src = open(path).read()
-    if "StockItemTracking" not in src:
-        continue
-    new = """with item.tracking_event(
+    # Drop an earlier version of the block, so an updated one replaces it
+    out = src.split(MARK)[0]
+    # 0.3 records history with a model InvenTree 1.7 removed. Older InvenTree
+    # still has it and needs no change
+    if "StockItemTracking" in out and not has_tracking_model():
+        new = """with item.tracking_event(
                         StockHistoryCode.STOCK_REMOVE,
                         request.user,
                         deltas={'removed': float(to_remove)},
@@ -131,14 +209,26 @@ for path in glob.glob("${venvDir}/lib/python*/site-packages/continouous_stock_ad
                         item.save()
 
                     """
-    out, n = re.subn(r"item\.save\(\)\s*# Create tracking entry.*?(?=# Check if stock item is now empty)", lambda m: new, src, flags=re.S)
-    out = out.replace("import StockItem, StockItemTracking", "import StockItem")
-    if n != 1 or "StockItemTracking" in out:
-        print("WARNING: the scan plugin changed; it was not patched")
-        continue
-    compile(out, path, "exec")
-    open(path, "w").write(out)
-    print("Patched the scan plugin for this InvenTree version")
+        out, n = re.subn(r"item\.save\(\)\s*# Create tracking entry.*?(?=# Check if stock item is now empty)", lambda m: new, out, flags=re.S)
+        out = out.replace("import StockItem, StockItemTracking", "import StockItem")
+        if n != 1 or "StockItemTracking" in out:
+            print("WARNING: the scan plugin changed; it was not patched")
+            return
+    needed = ("class BarcodeScanView", "class PluginSettingsView", "'quantity_removed'", "'part_id'")
+    if all(s in out for s in needed):
+        out += SCAN_ID
+    else:
+        print("WARNING: the scan plugin changed; repeat protection was not added")
+    if out != src:
+        compile(out, path, "exec")
+        open(path, "w").write(out)
+        print("Patched the scan plugin")
+
+for path in glob.glob("${venvDir}/lib/python*/site-packages/continouous_stock_adjustment/views.py"):
+    try:
+        patch(path)
+    except Exception as e:  # never keep InvenTree from starting
+        print(f"WARNING: could not patch the scan plugin: {e}")
 `
 
 // Used by the Print Labels action. Mirrors ReportTemplate.render, with the

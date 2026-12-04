@@ -65,6 +65,7 @@ export const importBackup = sdk.Action.withInput(
     // Drop optional files left over from an earlier upload
     if (!input.plugins) await rm(`${dir}/plugins.txt`, { force: true })
     if (!input.secretKey) await rm(`${dir}/secret_key.txt`, { force: true })
+    await rm(sdk.volumes.main.subpath('pre-import.dump'), { force: true })
     await storeJson.merge(effects, { importPending: true })
     return {
       version: '1',

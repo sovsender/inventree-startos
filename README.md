@@ -25,7 +25,7 @@
 
 ## Image and Container Runtime
 
-Upstream images, unmodified, for x86_64 and aarch64: `inventree/inventree`, `postgres`, `redis`, `caddy`. Subcontainers: `postgres-sub`, `redis-sub` (no persistence), `server-sub` (gunicorn), `worker-sub` (`invoke worker`), `proxy-sub` (Caddy). Before the server starts, oneshots run in order: `prepare` (directories, config, plugin virtualenv), `import` (only when a backup was uploaded), `plugins` (installs `plugins.txt`), `migrate` (database migrations and static files), `patch-plugins` (adapts the `continouous-stock-adjustment` 0.3 scan plugin to this InvenTree version), `admin` (applies a new admin password).
+Upstream images, unmodified, for x86_64 and aarch64: `inventree/inventree`, `postgres`, `redis`, `caddy`. Subcontainers: `postgres-sub`, `redis-sub` (no persistence), `server-sub` (gunicorn), `worker-sub` (`invoke worker`), `proxy-sub` (Caddy). Before the server starts, oneshots run in order: `prepare` (directories, config, plugin virtualenv), `import` (only when a backup was uploaded), `plugins` (installs `plugins.txt`), `migrate` (database migrations and static files), `patch-plugins` (patches the `continouous-stock-adjustment` 0.3 scan plugin, see Limitations and Differences), `admin` (applies a new admin password).
 
 ## Volume and Data Layout
 
@@ -59,7 +59,7 @@ Run **Set Admin Password** (a critical task), start the service, and sign in as 
 - **Set Admin Password**: generates a password for `admin`, creating the account if needed. Safe to repeat; each run replaces the password and restarts a running service.
 - **Set Primary URL**: the address used in links InvenTree creates.
 - **Configure SMTP**: disabled, the StartOS system SMTP, or a custom server.
-- **Import InvenTree Backup** (service stopped): takes the database (`.psql.bin.gz`) and media (`.tar.gz`) files from `invoke backup`, optionally `plugins.txt` and `secret_key.txt`. Destructive: replaces all data on the next start, including accounts and API tokens. If it fails, it is retried on each start.
+- **Import InvenTree Backup** (service stopped): takes the database (`.psql.bin.gz`) and media (`.tar.gz`) files from `invoke backup`, optionally `plugins.txt` and `secret_key.txt`. Destructive: replaces all data on the next start, including accounts and API tokens. If it fails, it is retried on each start. Before replacing anything, the dump is checked and the current database is saved as `pre-import.dump` on the `main` volume (kept, and backed up, until the next import).
 
 ## Tasks
 
@@ -78,6 +78,8 @@ StartOS backups hold a `pg_dump` of the database plus the `main` and `startos` v
 ## Limitations and Differences
 
 - The scan plugin `continouous-stock-adjustment` 0.3 is rewritten on each start to record stock history with InvenTree's current API. A plugin installed from the web page is patched at the next restart.
+- Patch problems never stop the service; they are logged as `WARNING:` by `patch-plugins`.
+- The same patch adds repeat protection, and applies such requests one at a time: a request to the plugin's `scan/` endpoint with a `scan_id` is applied at most once (the ID is kept in the part's metadata, last 500 per part), and a repeat returns the first result with `duplicate: true`. `settings/` then reports `scan_id_support: true`. Requests without a `scan_id` behave as before.
 - Single sign-on is not configured by the package.
 - USB label printers and scanners attached to the server are not supported.
 - Plugin installation needs internet access; if it fails the service still starts and retries next time.
