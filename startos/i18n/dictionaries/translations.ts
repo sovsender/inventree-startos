@@ -48,6 +48,7 @@ export default {
     43: 'Genera un PDF de etiquetas de piezas para imprimir',
     44: 'Etiquetas listas',
     45: 'Imprime a tamaño real (100 %). Etiquetas:',
+    46: 'Un archivo está dañado o no es una copia de seguridad de InvenTree. No se ha cambiado nada.',
   },
   de_DE: {
     0: 'Starte InvenTree!',
@@ -96,6 +97,7 @@ export default {
     43: 'Erstellt ein PDF mit Teileetiketten zum Drucken',
     44: 'Etiketten bereit',
     45: 'In Originalgröße (100 %) drucken. Etiketten:',
+    46: 'Eine Datei ist beschädigt oder keine InvenTree-Sicherung. Nichts wurde geändert.',
   },
   pl_PL: {
     0: 'Uruchamianie InvenTree!',
@@ -144,6 +146,7 @@ export default {
     43: 'Tworzy PDF z etykietami części do druku',
     44: 'Etykiety gotowe',
     45: 'Drukuj w rzeczywistym rozmiarze (100%). Etykiety:',
+    46: 'Plik jest uszkodzony lub nie jest kopią zapasową InvenTree. Nic nie zmieniono.',
   },
   fr_FR: {
     0: 'Démarrage d’InvenTree !',
@@ -192,5 +195,6 @@ export default {
     43: 'Crée un PDF d’étiquettes de pièces à imprimer',
     44: 'Étiquettes prêtes',
     45: 'Imprimez en taille réelle (100 %). Étiquettes :',
+    46: 'Un fichier est endommagé ou n’est pas une sauvegarde InvenTree. Rien n’a changé.',
   },
 } satisfies Record<string, LangDict>

@@ -47,6 +47,7 @@ const dict = {
   'Make a PDF of part labels to print': 43,
   'Labels ready': 44,
   'Print at actual size (100%). Labels:': 45,
+  'A file is damaged or is not an InvenTree backup. Nothing changed.': 46,
 } as const
 
 /**

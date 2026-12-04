@@ -59,7 +59,7 @@ Run **Set Admin Password** (a critical task), start the service, and sign in as 
 - **Set Admin Password**: generates a password for `admin`, creating the account if needed. Safe to repeat; each run replaces the password and restarts a running service.
 - **Set Primary URL**: the address used in links InvenTree creates.
 - **Configure SMTP**: disabled, the StartOS system SMTP, or a custom server.
-- **Import InvenTree Backup** (service stopped): takes the database (`.psql.bin.gz`) and media (`.tar.gz`) files from `invoke backup`, optionally `plugins.txt` and `secret_key.txt`. Destructive: replaces all data on the next start, including accounts and API tokens. If it fails, it is retried on each start. Before replacing anything, the dump is checked and the current database is saved as `pre-import.dump` on the `main` volume (kept, and backed up, until the next import).
+- **Import InvenTree Backup** (service stopped): takes the database (`.psql.bin.gz`) and media (`.tar.gz`) files from `invoke backup`, optionally `plugins.txt` and `secret_key.txt`. Destructive: replaces all data on the next start, including accounts and API tokens. If it fails, it is retried on each start. The action refuses damaged files. Before replacing anything, the current database is saved as `pre-import-<time>.dump` on the `main` volume (the newest three are kept, and backed up).
 
 ## Tasks
 

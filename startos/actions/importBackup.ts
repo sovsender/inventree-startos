@@ -1,5 +1,9 @@
 import { types as T } from '@start9labs/start-sdk'
+import { createReadStream } from 'fs'
 import { mkdir, rm } from 'fs/promises'
+import { Writable } from 'stream'
+import { pipeline } from 'stream/promises'
+import { createGunzip } from 'zlib'
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
@@ -12,6 +16,29 @@ import {
 } from '../utils'
 
 const dir = sdk.volumes.main.subpath(importDir)
+
+// Reads the whole file, so a truncated upload is caught too
+const checkGzip = async (path: string, magic = '') => {
+  let head = Buffer.alloc(0)
+  try {
+    await pipeline(
+      createReadStream(path),
+      createGunzip(),
+      new Writable({
+        write(chunk: Buffer, _, done) {
+          if (head.length < magic.length) head = Buffer.concat([head, chunk])
+          done()
+        },
+      }),
+    )
+  } catch {
+    head = Buffer.from('damaged')
+  }
+  if (!head.toString('latin1').startsWith(magic))
+    throw new Error(
+      i18n('A file is damaged or is not an InvenTree backup. Nothing changed.'),
+    )
+}
 const upload = (effects: T.Effects, path: string) =>
   sdk.prepareUpload(effects, { volume: 'main', path })
 
@@ -65,7 +92,10 @@ export const importBackup = sdk.Action.withInput(
     // Drop optional files left over from an earlier upload
     if (!input.plugins) await rm(`${dir}/plugins.txt`, { force: true })
     if (!input.secretKey) await rm(`${dir}/secret_key.txt`, { force: true })
-    await rm(sdk.volumes.main.subpath('pre-import.dump'), { force: true })
+    // A wrong or damaged file would otherwise keep InvenTree from starting
+    await checkGzip(`${dir}/db.psql.bin.gz`, 'PGDMP')
+    await checkGzip(`${dir}/media.tar.gz`)
+    await rm(`${dir}/saved`, { force: true })
     await storeJson.merge(effects, { importPending: true })
     return {
       version: '1',

@@ -60,9 +60,14 @@ if [ -f ${importSecretFile} ]; then cp ${importSecretFile} secret_key.txt; fi
 # Check the dump is readable, and keep what is here now, before dropping it
 gunzip -c ${importDbFile} > /tmp/import.dump
 pg_restore -l /tmp/import.dump > /dev/null
-if [ ! -f pre-import.dump ]; then
+# Once per upload, never over an earlier copy, and not after a failed restore
+# has left the database empty
+has_data=$(PGPASSWORD="$INVENTREE_DB_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$INVENTREE_DB_USER" -d "$INVENTREE_DB_NAME" -Atc "SELECT to_regclass('public.part_part') IS NOT NULL")
+if [ ! -f ${importDir}/saved ] && [ "$has_data" = t ]; then
   PGPASSWORD="$INVENTREE_DB_PASSWORD" pg_dump -Fc -h 127.0.0.1 -U "$INVENTREE_DB_USER" -d "$INVENTREE_DB_NAME" -f pre-import.tmp
-  mv pre-import.tmp pre-import.dump
+  mv pre-import.tmp "pre-import-$(date -u +%Y%m%d-%H%M%S).dump"
+  touch ${importDir}/saved
+  ls -1 pre-import-*.dump | head -n -3 | xargs -r rm --
 fi
 PGPASSWORD="$INVENTREE_DB_PASSWORD" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "$INVENTREE_DB_USER" -d "$INVENTREE_DB_NAME" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
 # Not "manage.py dbrestore": it keeps ownership, and the source server's
