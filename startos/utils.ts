@@ -33,12 +33,43 @@ export const appMounts = () =>
       readonly: false,
     })
 
+// Python's garbage collector writes to every object it visits, which gives each
+// forked process its own copy of the loaded app. Frozen objects are skipped
+export const gunicornConf = '/home/inventree/gunicorn.startos.conf.py'
+const gunicornConfPy = `import gc
+
+with open('/home/inventree/gunicorn.conf.py') as f:
+    exec(f.read())
+
+
+def when_ready(server):
+    gc.collect()
+    gc.freeze()
+`
+
+// "invoke worker" with the same freeze. InvenTree detects the worker process
+// from sys.argv, so it is set before Django loads
+export const workerPython = `
+import gc, os, sys
+sys.argv = ['manage.py', 'qcluster']
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'InvenTree.settings')
+import django
+django.setup()
+from django.core.management import call_command
+call_command('wait_for_db')
+gc.collect()
+gc.freeze()
+call_command('qcluster', verbosity=0)
+`
+
 // The plugin virtualenv lives on its own volume so plugins survive updates. It
 // is rebuilt when the image's Python changes.
 export const prepareScript = `
 set -e
 cd /home/inventree
 env -u INVENTREE_PY_ENV ./init.sh true
+cat > ${gunicornConf} <<'EOF'
+${gunicornConfPy}EOF
 want=$(/usr/local/bin/python -c 'import sys;print("%d.%d"%sys.version_info[:2])')
 if [ "$(cat ${venvDir}/.python 2>/dev/null)" != "$want" ]; then
   find ${venvDir} -mindepth 1 -delete

@@ -25,7 +25,7 @@
 
 ## Image and Container Runtime
 
-Upstream images, unmodified, for x86_64 and aarch64: `inventree/inventree`, `postgres`, `redis`, `caddy`. Subcontainers: `postgres-sub`, `redis-sub` (no persistence), `server-sub` (gunicorn), `worker-sub` (`invoke worker`), `proxy-sub` (Caddy). Before the server starts, oneshots run in order: `prepare` (directories, config, plugin virtualenv), `import` (only when a backup was uploaded), `plugins` (installs `plugins.txt`), `migrate` (database migrations and static files), `patch-plugins` (patches the `continouous-stock-adjustment` 0.3 scan plugin, see Limitations and Differences), `admin` (applies a new admin password).
+Upstream images, unmodified, for x86_64 and aarch64: `inventree/inventree`, `postgres`, `redis`, `caddy`. Subcontainers: `postgres-sub`, `redis-sub` (no persistence), `server-sub` (gunicorn), `worker-sub` (django-q `qcluster`), `proxy-sub` (Caddy). Before the server starts, oneshots run in order: `prepare` (directories, config, plugin virtualenv), `import` (only when a backup was uploaded), `plugins` (installs `plugins.txt`), `migrate` (database migrations and static files), `patch-plugins` (patches the `continouous-stock-adjustment` 0.3 scan plugin, see Limitations and Differences), `admin` (applies a new admin password).
 
 ## Volume and Data Layout
 
@@ -84,7 +84,8 @@ StartOS backups hold a `pg_dump` of the database plus the `main` and `startos` v
 - Single sign-on is not configured by the package.
 - USB label printers and scanners attached to the server are not supported.
 - Plugin installation needs internet access; if it fails the service still starts and retries next time.
-- Two web and two background workers (upstream's compose default is four each).
+- One web worker and two background workers (upstream's compose default is four each). The web worker handles four requests at once.
+- To save memory, Python's garbage collector is told to skip everything loaded at startup (`gc.freeze()`), so the processes keep sharing it. The server runs with `gunicorn.startos.conf.py`, which extends upstream's `gunicorn.conf.py`; the background worker runs `qcluster` directly instead of `invoke worker`.
 
 ---
 

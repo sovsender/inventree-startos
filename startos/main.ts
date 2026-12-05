@@ -20,6 +20,8 @@ import {
   prepareScript,
   uiPort,
   venvDir,
+  gunicornConf,
+  workerPython,
 } from './utils'
 
 const getSmtpEnv = async (
@@ -80,7 +82,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const env: Record<string, string> = {
     ...appEnv(dbPassword),
-    INVENTREE_GUNICORN_WORKERS: '2',
+    INVENTREE_GUNICORN_WORKERS: '1',
     INVENTREE_BACKGROUND_WORKERS: '2',
     INVENTREE_USE_X_FORWARDED_PROTO: 'True',
     INVENTREE_ALLOWED_HOSTS: [
@@ -242,7 +244,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
           '-m',
           'gunicorn',
           '-c',
-          './gunicorn.conf.py',
+          gunicornConf,
           'InvenTree.wsgi',
           '-b',
           `127.0.0.1:${apiPort}`,
@@ -266,9 +268,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .addDaemon('worker', {
       subcontainer: workerSub,
       exec: {
-        command: ['invoke', 'worker'],
+        command: [`${venvDir}/bin/python`, '-c', workerPython],
         env,
-        cwd: '/home/inventree',
+        cwd: '/home/inventree/src/backend/InvenTree',
       },
       ready: {
         display: i18n('Background Worker'),

@@ -1,13 +1,13 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '1.7.5:1',
+  version: '1.7.5:2',
   releaseNotes: {
-    en_US: 'The web interface now opens on phones.',
-    es_ES: 'La interfaz web ahora se abre en los teléfonos.',
-    de_DE: 'Die Weboberfläche lässt sich jetzt auf Smartphones öffnen.',
-    pl_PL: 'Interfejs webowy otwiera się teraz na telefonach.',
-    fr_FR: "L'interface web s'ouvre désormais sur les téléphones.",
+    en_US: 'Uses much less memory.',
+    es_ES: 'Usa mucha menos memoria.',
+    de_DE: 'Benötigt deutlich weniger Arbeitsspeicher.',
+    pl_PL: 'Zużywa znacznie mniej pamięci.',
+    fr_FR: 'Utilise beaucoup moins de mémoire.',
   },
   migrations: {
     up: async ({ effects }) => {},
