@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '1.7.5:7',
+  version: '1.7.5:8',
   releaseNotes: {
     en_US:
-      'The /m/ page now works as a PC page too: on wide screens it shows search and the parts running low beside the selected part. You can edit a part (name, description, category, picture, and the active, purchaseable, consumable and locked switches) and set its maximum stock.',
+      "The part page on /m/ now shows the part's suppliers (supplier, SKU, pack size, link, price breaks) and a price history built from the purchase prices you entered, with the latest, lowest and highest price. You can add a price break to a supplier part.",
     es_ES:
-      'La página /m/ ahora también sirve como página para PC: en pantallas anchas muestra la búsqueda y las piezas con poco stock junto a la pieza seleccionada. Puede editar una pieza (nombre, descripción, categoría, imagen y los interruptores activa, comprable, consumible y bloqueada) y fijar su stock máximo.',
+      'La página de la pieza en /m/ ahora muestra sus proveedores (proveedor, SKU, tamaño de paquete, enlace, escalones de precio) y un historial de precios a partir de los precios de compra que introdujo, con el último, el más bajo y el más alto. Puede añadir un escalón de precio a una pieza de proveedor.',
     de_DE:
-      'Die Seite /m/ funktioniert jetzt auch als PC-Seite: Auf breiten Bildschirmen zeigt sie Suche und knappe Teile neben dem gewählten Teil. Sie können ein Teil bearbeiten (Name, Beschreibung, Kategorie, Bild sowie die Schalter aktiv, käuflich, Verbrauchsmaterial und gesperrt) und seinen Höchstbestand festlegen.',
+      'Die Teileseite unter /m/ zeigt jetzt die Lieferanten des Teils (Lieferant, SKU, Packungsgröße, Link, Staffelpreise) und einen Preisverlauf aus den eingegebenen Einkaufspreisen mit letztem, niedrigstem und höchstem Preis. Sie können einem Lieferantenteil eine Preisstaffel hinzufügen.',
     pl_PL:
-      'Strona /m/ działa teraz także jako strona na komputer: na szerokich ekranach pokazuje wyszukiwanie i części kończące się w magazynie obok wybranej części. Można edytować część (nazwę, opis, kategorię, zdjęcie oraz przełączniki aktywna, możliwa do zakupu, materiał zużywalny i zablokowana) i ustawić jej maksymalny stan.',
+      'Strona części w /m/ pokazuje teraz dostawców części (dostawca, SKU, wielkość opakowania, link, progi cenowe) oraz historię cen z wprowadzonych cen zakupu, z ostatnią, najniższą i najwyższą ceną. Można dodać próg cenowy do części dostawcy.',
     fr_FR:
-      'La page /m/ fonctionne désormais aussi comme page pour PC : sur les grands écrans, elle affiche la recherche et les pièces en stock faible à côté de la pièce choisie. Vous pouvez modifier une pièce (nom, description, catégorie, image et les options active, achetable, consommable et verrouillée) et définir son stock maximum.',
+      "La page d'une pièce sur /m/ affiche désormais ses fournisseurs (fournisseur, SKU, taille du lot, lien, paliers de prix) et un historique des prix construit à partir des prix d'achat saisis, avec le dernier, le plus bas et le plus haut. Vous pouvez ajouter un palier de prix à une pièce fournisseur.",
   },
   migrations: {
     up: async ({ effects }) => {},

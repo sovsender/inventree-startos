@@ -76,6 +76,7 @@ label{display:block;font-size:14px;color:var(--muted);margin:14px 4px 6px}
 .crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:var(--muted);font-size:14px;margin:2px 4px 10px}
 .crumbs a{padding:6px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
 .notice{padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:15px;margin:10px 0}
+.sup .t{font-weight:700}.sup .pb{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:14px}.sup .pb span{white-space:nowrap}.sup-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.sup-act .btn{padding:6px 12px;font-size:14px;text-decoration:none}
 .empty{padding:28px 12px;text-align:center;color:var(--muted)}
 .err{padding:14px;border-radius:12px;background:var(--warn-bg);color:var(--danger);margin:12px 0}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -339,12 +340,15 @@ let partCache = { part: null, items: [] }
 async function partView(id, focus) {
   app.innerHTML = shell('Part', '<div class="spinner"></div>')
   const mine = current
-  const [part, items] = await Promise.all([
+  const [part, items, sps, breaks, bought] = await Promise.all([
     api(`/api/part/${id}/`),
     api('/api/stock/?' + q({ part: id, in_stock: true, location_detail: true, limit: 100 })).then(results),
+    api('/api/company/part/?' + q({ part: id, supplier_detail: true, limit: 100 })).then(results),
+    api('/api/company/price-break/?' + q({ base_part: id, limit: 500 })).then(results),
+    api('/api/stock/?' + q({ part: id, has_purchase_price: true, supplier_part_detail: true, ordering: '-creation_date', limit: 200 })).then(results),
   ])
   if (mine !== current) return
-  partCache = { part, items }
+  partCache = { part, items, sps, breaks }
   store.recent = [{ id: part.pk, name: part.name }, ...store.recent.filter((r) => r.id !== part.pk)]
   const total = items.reduce((s, i) => s + num(i.quantity), 0)
   const low = num(part.minimum_stock) > 0 && total < num(part.minimum_stock)
@@ -360,9 +364,60 @@ async function partView(id, focus) {
       <div class="s">${num(part.maximum_stock) > 0 ? `Up to ${fmt(part.maximum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to set an upper limit.'}</div></div><span class="chev">${icon('edit', 18)}</span></button></div>
     <h2>Where it is</h2>
     ${items.length ? `<div class="stocks">${items.map((i) => stockCard(i, part)).join('')}</div>` : '<div class="empty">None in stock.</div>'}
-    <button class="btn primary block" data-act="newstock" style="margin-top:6px">${icon('plus', 20)}New stock entry</button>`)
+    <button class="btn primary block" data-act="newstock" style="margin-top:6px">${icon('plus', 20)}New stock entry</button>
+    ${suppliersHtml(sps, breaks)}${historyHtml(bought, sps)}`)
   loadImages(app)
   if (focus) { const el = $(`[data-item="${focus}"].stock`); if (el) { el.scrollIntoView({ block: 'center' }); el.style.outline = '3px solid var(--primary)' } }
+}
+
+const money = (v, cur) => `${num(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}${cur ? ' ' + esc(cur) : ''}`
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '')
+
+function suppliersHtml(sps, breaks) {
+  const rows = sps.map((sp) => {
+    const pb = breaks.filter((b) => b.part === sp.pk).sort((a, b) => num(a.quantity) - num(b.quantity))
+    const pack = num(sp.pack_quantity_native) > 0 && num(sp.pack_quantity_native) !== 1
+    const url = safeUrl(sp.link)
+    return `<div class="card sup"><div class="t">${esc(sp.supplier_detail?.name || 'Supplier')}${sp.active === false ? ' <span class="badge warn">Inactive</span>' : ''}</div>
+      <div class="s">${esc(sp.SKU)}${pack ? ' · sold in packs of ' + fmt(sp.pack_quantity_native) : ''}${sp.MPN ? ' · ' + esc(sp.MPN) : ''}</div>
+      ${pb.length ? `<div class="pb">${pb.map((b) => `<span>${fmt(b.quantity)}+ <b>${money(b.price, b.price_currency)}</b></span>`).join('')}</div>` : '<div class="s">No price breaks.</div>'}
+      <div class="sup-act">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open page</a>` : ''}<button class="btn" data-act="addbreak" data-sp="${sp.pk}">${icon('plus', 18)}Price break</button></div></div>`
+  }).join('')
+  return `<h2>Suppliers</h2>${rows ? `<div class="stocks">${rows}</div>` : '<div class="empty">No supplier parts yet. Add one when you add stock.</div>'}`
+}
+
+const spName = (sps, id) => { const sp = sps.find((x) => x.pk === id); return sp ? `${sp.supplier_detail?.name || ''} ${sp.SKU}`.trim() : '' }
+
+function historyHtml(bought, sps) {
+  const rows = bought.filter((i) => i.purchase_price != null && num(i.purchase_price) > 0)
+  if (!rows.length) return '<h2>Price history</h2><div class="empty">No purchase prices recorded yet.</div>'
+  const cur = rows[0].purchase_price_currency
+  const same = rows.filter((i) => i.purchase_price_currency === cur).map((i) => num(i.purchase_price))
+  const stat = (label, v) => `<div class="card total" style="flex-direction:column;align-items:flex-start;gap:4px"><span>${label}</span><b style="font-size:22px">${money(v, cur)}</b></div>`
+  return `<h2>Price history</h2>
+    <div class="summary">${stat('Latest', same[0])}${stat('Lowest', Math.min(...same))}${stat('Highest', Math.max(...same))}</div>
+    <div class="list">${rows.slice(0, 50).map((i) => `<div class="row"><div class="grow"><div class="t">${money(i.purchase_price, i.purchase_price_currency)} each</div>
+      <div class="s">${esc((i.creation_date || '').slice(0, 10))}${i.supplier_part ? ' · ' + esc(spName(sps, i.supplier_part)) : ''}</div></div>
+      <div class="qty">${fmt(i.quantity)}<small>${i.quantity > 0 ? 'in stock' : 'used up'}</small></div></div>`).join('')}</div>
+    ${same.length < rows.length ? '<div class="s" style="margin:6px 4px">Latest, lowest and highest use only entries in ' + esc(cur) + '.</div>' : ''}`
+}
+
+function priceBreakSheet(spId) {
+  const sp = partCache.sps.find((x) => x.pk === Number(spId)); if (!sp) return
+  const s = sheet(`<h3>Price break</h3><div class="sub">${esc(sp.supplier_detail?.name || '')} ${esc(sp.SKU)}: the price each when buying this many or more.</div>
+    <label for="pbq">Quantity</label><input id="pbq" type="number" inputmode="decimal" min="1" step="any" value="1">
+    <label for="pbp">Price each</label><input id="pbp" type="number" inputmode="decimal" min="0" step="any">
+    <div id="warn"></div>
+    <div class="actions"><button class="btn" data-x type="button">Cancel</button><button class="btn primary" id="go">Save</button></div>`)
+  $('[data-x]', s.el).onclick = s.close
+  $('#go', s.el).onclick = async () => {
+    const qv = $('#pbq', s.el).value, pv = $('#pbp', s.el).value
+    if (!(num(qv) > 0) || pv === '' || !(num(pv) >= 0)) { $('#warn', s.el).innerHTML = '<div class="err">Enter a quantity and a price.</div>'; return }
+    try {
+      await api('/api/company/price-break/', { method: 'POST', body: { part: sp.pk, quantity: num(qv), price: num(pv) } })
+      s.close(); toast('Saved'); partView(partCache.part.pk)
+    } catch (err) { $('#warn', s.el).innerHTML = `<div class="err">${esc(err.message)}</div>` }
+  }
 }
 
 async function browseView(id) {
@@ -725,6 +780,7 @@ document.addEventListener('click', (e) => {
   if (act === 'minlevel') minLevelSheet()
   if (act === 'maxlevel') maxLevelSheet()
   if (act === 'editpart') editPartSheet()
+  if (act === 'addbreak') priceBreakSheet(b.dataset.sp)
   const item = b.dataset.item && findItem(b.dataset.item)
   if (item) ({ take: takeSheet, addq: addSheet, count: countSheet, move: moveSheet })[act]?.(item)
 })
