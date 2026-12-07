@@ -470,14 +470,16 @@ function picker({ title, base, onPick, field }) {
   load()
 }
 const pickLocation = (onPick, title = 'Choose a location') => picker({ title, base: '/api/stock/location/', onPick, field: 'loc' })
+/* With exactly one stock location on the server, new stock goes there; otherwise it is left without one. */
+let onlyLoc
+const onlyLocation = () => (onlyLoc ||= api('/api/stock/location/?' + q({ limit: 2 })).then((j) => { const r = results(j); return r.length === 1 && (j.count ?? r.length) === 1 ? r[0].pk : null }).catch(() => { onlyLoc = null; return null }))
 const pickCategory = (onPick) => picker({ title: 'Choose a category', base: '/api/part/category/', onPick, field: 'cat' })
 
 function newStockSheet() {
   const part = partCache.part
-  let loc = null, created = null
+  let created = null
   const s = sheet(`<h3>New stock entry</h3><div class="sub">${esc(part.name)}</div>
     <label>How many${part.units ? ' (' + esc(part.units) + ')' : ''}</label><input id="nq" type="number" inputmode="decimal" min="0" step="any" value="1">
-    <label>Where</label><button class="row" id="nl" type="button"><div class="grow"><div class="t" id="nlt">Choose a location</div></div><span class="chev">›</span></button>
     <label for="nsp">Supplier part (optional)</label><select id="nsp"><option value="">None</option></select>
     <div id="nnew" hidden>
       <label for="nsu">Supplier</label><select id="nsu"></select>
@@ -490,7 +492,7 @@ function newStockSheet() {
   const isNew = () => sp.value === 'new'
   const check = () => {
     $('#nnew', s.el).hidden = !isNew()
-    go.disabled = !(num(qty.value) > 0) || !loc || (isNew() && (!su.value || !sk.value.trim())) || (pr.value !== '' && !(num(pr.value) >= 0))
+    go.disabled = !(num(qty.value) > 0) || (isNew() && (!su.value || !sk.value.trim())) || (pr.value !== '' && !(num(pr.value) >= 0))
   }
   ;[qty, sp, su, sk, pr].forEach((el) => el.addEventListener('input', check))
   ;(async () => {
@@ -503,12 +505,13 @@ function newStockSheet() {
       su.innerHTML = '<option value="">Choose a supplier</option>' + results(sups).map((r) => `<option value="${r.pk}">${esc(r.name)}</option>`).join('')
     } catch (e) { toast(e.message, true) }
   })()
-  $('#nl', s.el).onclick = () => pickLocation((l) => { loc = l; $('#nlt', s.el).textContent = l.pathstring; check() })
+  check()
   s.el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) s.close() })
   go.onclick = async () => {
     go.disabled = true
     try {
-      const body = { part: part.pk, quantity: num(qty.value), location: loc.pk }
+      const body = { part: part.pk, quantity: num(qty.value) }
+      const loc = await onlyLocation(); if (loc) body.location = loc
       if (isNew()) {
         created = created || (await api('/api/company/part/', { method: 'POST', body: { part: part.pk, supplier: Number(su.value), SKU: sk.value.trim() } }))
         body.supplier_part = created.pk
@@ -522,7 +525,7 @@ function newStockSheet() {
 
 /* ---------- new part ---------- */
 function newView() {
-  let cat = null, loc = null
+  let cat = null
   app.innerHTML = shell('New part', `<form id="nf">
     <label for="nn">Name</label><input id="nn" type="text" required autocomplete="off">
     <label for="nd">Description</label><input id="nd" type="text" autocomplete="off">
@@ -530,19 +533,16 @@ function newView() {
     <label for="nu">Unit (leave empty for pieces)</label><input id="nu" type="text" placeholder="m, kg, l" autocomplete="off" autocapitalize="none">
     <h2>Starting stock (optional)</h2>
     <label for="nq">How many</label><input id="nq" type="number" inputmode="decimal" min="0" step="any" value="0">
-    <label>Where</label><button class="row" id="nl" type="button"><div class="grow"><div class="t" id="nlt">Choose a location</div></div><span class="chev">›</span></button>
     <button class="btn primary block" id="ns" style="margin-top:22px">Create part</button></form>`)
   $('#nc').onclick = () => pickCategory((c) => { cat = c; $('#nct').textContent = c.pathstring })
-  $('#nl').onclick = () => pickLocation((l) => { loc = l; $('#nlt').textContent = l.pathstring })
   $('#nf').onsubmit = async (e) => {
     e.preventDefault()
     const n = num($('#nq').value)
-    if (n > 0 && !loc) return toast('Choose where the stock is, or set the amount to 0.', true)
     const btn = $('#ns'); btn.disabled = true
     try {
       const body = { name: $('#nn').value.trim(), description: $('#nd').value.trim() || $('#nn').value.trim(), units: $('#nu').value.trim(), active: true, component: true, purchaseable: true }
       if (cat) body.category = cat.pk
-      if (n > 0) body.initial_stock = { quantity: n, location: loc.pk }
+      if (n > 0) { const loc = await onlyLocation(); body.initial_stock = loc ? { quantity: n, location: loc } : { quantity: n } }
       const part = await api('/api/part/', { method: 'POST', body })
       toast('Part created')
       location.hash = '#/part/' + part.pk
