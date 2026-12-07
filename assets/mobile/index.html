@@ -477,35 +477,46 @@ const pickCategory = (onPick) => picker({ title: 'Choose a category', base: '/ap
 
 function newStockSheet() {
   const part = partCache.part
-  let created = null
+  let created = null, sps = {}
   const s = sheet(`<h3>New stock entry</h3><div class="sub">${esc(part.name)}</div>
     <label>How many${part.units ? ' (' + esc(part.units) + ')' : ''}</label><input id="nq" type="number" inputmode="decimal" min="0" step="any" value="1">
     <label for="nsp">Supplier part (optional)</label><select id="nsp"><option value="">None</option></select>
+    <div id="npack" hidden>
+      <label for="npk">The number above is</label><select id="npk"><option value="items" selected>Individual items</option><option value="packs"></option></select>
+    </div>
     <div id="nnew" hidden>
       <label for="nsu">Supplier</label><select id="nsu"></select>
       <label for="nsk">Supplier part number</label><input id="nsk" type="text" autocomplete="off" autocapitalize="none">
     </div>
-    <label for="npr">Purchase price, each (optional)</label><input id="npr" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00">
+    <label for="npr" id="nprl">Purchase price, each (optional)</label><input id="npr" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00">
     <div class="sub" style="margin:8px 4px 0">This records a separate stock entry. To raise the count of an entry that already exists, close this and tap Add on it.</div>
     <div class="actions"><button class="btn" data-x type="button">Cancel</button><button class="btn primary" id="go" disabled>Create entry</button></div>`)
-  const go = $('#go', s.el), qty = $('#nq', s.el), sp = $('#nsp', s.el), su = $('#nsu', s.el), sk = $('#nsk', s.el), pr = $('#npr', s.el)
+  const go = $('#go', s.el), qty = $('#nq', s.el), sp = $('#nsp', s.el), su = $('#nsu', s.el), sk = $('#nsk', s.el), pr = $('#npr', s.el), pk = $('#npk', s.el)
   const isNew = () => sp.value === 'new'
+  /* A supplier part with a pack size makes InvenTree ask whether the number is packs or items (use_pack_size). */
+  const packSize = () => { const n = Number(sps[sp.value]?.pack_quantity_native); return n > 0 ? n : 1 }
   const check = () => {
     $('#nnew', s.el).hidden = !isNew()
+    const n = packSize(), packed = n !== 1
+    $('#npack', s.el).hidden = !packed
+    if (packed) pk.options[1].textContent = `Packs (1 pack = ${fmt(n)}${unitOf(part)}${num(qty.value) > 0 ? `, so ${fmt(num(qty.value))} packs = ${fmt(num(qty.value) * n)}${unitOf(part)}` : ''})`
+    $('#nprl', s.el).textContent = packed && pk.value === 'packs' ? 'Purchase price, each pack (optional)' : 'Purchase price, each (optional)'
     go.disabled = !(num(qty.value) > 0) || (isNew() && (!su.value || !sk.value.trim())) || (pr.value !== '' && !(num(pr.value) >= 0))
   }
-  ;[qty, sp, su, sk, pr].forEach((el) => el.addEventListener('input', check))
+  ;[qty, sp, su, sk, pr, pk].forEach((el) => el.addEventListener('input', check))
   ;(async () => {
     try {
       const [parts, sups] = await Promise.all([
         api('/api/company/part/?' + q({ part: part.pk, supplier_detail: true, limit: 100 })),
         api('/api/company/?' + q({ is_supplier: true, active: true, limit: 100 })),
       ])
+      results(parts).forEach((r) => { sps[r.pk] = r })
       sp.innerHTML = '<option value="">None</option>' + results(parts).map((r) => `<option value="${r.pk}">${esc(r.SKU)} · ${esc(r.supplier_detail?.name || '')}</option>`).join('') + '<option value="new">New supplier part…</option>'
       su.innerHTML = '<option value="">Choose a supplier</option>' + results(sups).map((r) => `<option value="${r.pk}">${esc(r.name)}</option>`).join('')
     } catch (e) { toast(e.message, true) }
   })()
   check()
+  qty.addEventListener('focus', () => qty.select())
   s.el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) s.close() })
   go.onclick = async () => {
     go.disabled = true
@@ -516,6 +527,7 @@ function newStockSheet() {
         created = created || (await api('/api/company/part/', { method: 'POST', body: { part: part.pk, supplier: Number(su.value), SKU: sk.value.trim() } }))
         body.supplier_part = created.pk
       } else if (sp.value) body.supplier_part = Number(sp.value)
+      if (!isNew() && sp.value && packSize() !== 1) body.use_pack_size = pk.value === 'packs'
       if (pr.value !== '') body.purchase_price = num(pr.value)
       await api('/api/stock/', { method: 'POST', body })
       s.close(); afterChange('Stock entry created')
@@ -534,6 +546,7 @@ function newView() {
     <h2>Starting stock (optional)</h2>
     <label for="nq">How many</label><input id="nq" type="number" inputmode="decimal" min="0" step="any" value="0">
     <button class="btn primary block" id="ns" style="margin-top:22px">Create part</button></form>`)
+  $('#nq').addEventListener('focus', (e) => e.target.select())
   $('#nc').onclick = () => pickCategory((c) => { cat = c; $('#nct').textContent = c.pathstring })
   $('#nf').onsubmit = async (e) => {
     e.preventDefault()

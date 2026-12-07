@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '1.7.5:5',
+  version: '1.7.5:6',
   releaseNotes: {
     en_US:
-      'The phone page at /m/ no longer asks for a location when adding stock or a part: it uses your location when the server has only one. New stock entries can also record a supplier part and a purchase price.',
+      'Fixes adding a stock entry on the phone page when the supplier part has a pack size: the page now asks whether the number is packs or individual items, with individual items preselected. Tapping the quantity box now selects its value, so typing replaces it.',
     es_ES:
-      'La página para teléfonos en /m/ ya no pide ubicación al añadir existencias o una pieza: usa su ubicación si el servidor solo tiene una. Las nuevas entradas de stock también pueden registrar una pieza de proveedor y un precio de compra.',
+      'Corrige la creación de una entrada de stock en la página para teléfonos cuando la pieza de proveedor tiene un tamaño de paquete: ahora la página pregunta si el número son paquetes o artículos individuales, con artículos individuales preseleccionado. Al tocar el campo de cantidad se selecciona su valor, así que al escribir se reemplaza.',
     de_DE:
-      'Die Smartphone-Seite unter /m/ fragt beim Hinzufügen von Bestand oder Teilen nicht mehr nach einem Lagerort: Sie verwendet Ihren Lagerort, wenn der Server nur einen hat. Neue Bestandseinträge können außerdem ein Lieferantenteil und einen Einkaufspreis erfassen.',
+      'Behebt das Anlegen eines Bestandseintrags auf der Smartphone-Seite, wenn das Lieferantenteil eine Packungsgröße hat: Die Seite fragt jetzt, ob die Zahl Packungen oder einzelne Artikel bedeutet, wobei einzelne Artikel vorausgewählt ist. Beim Antippen des Mengenfelds wird der Wert markiert, sodass Eingaben ihn ersetzen.',
     pl_PL:
-      'Strona dla telefonów pod adresem /m/ nie pyta już o lokalizację przy dodawaniu zapasów lub części: używa Twojej lokalizacji, gdy serwer ma tylko jedną. Nowe wpisy zapasów mogą też zapisywać część dostawcy i cenę zakupu.',
+      'Naprawia dodawanie wpisu zapasów na stronie dla telefonów, gdy część dostawcy ma rozmiar opakowania: strona pyta teraz, czy liczba oznacza opakowania, czy pojedyncze sztuki, z wstępnie wybranymi pojedynczymi sztukami. Dotknięcie pola ilości zaznacza jego wartość, więc wpisywanie ją zastępuje.',
     fr_FR:
-      "La page pour téléphones sur /m/ ne demande plus d'emplacement lors de l'ajout de stock ou d'une pièce : elle utilise votre emplacement lorsque le serveur n'en a qu'un. Les nouvelles entrées de stock peuvent aussi enregistrer une pièce fournisseur et un prix d'achat.",
+      "Corrige l'ajout d'une entrée de stock sur la page pour téléphones lorsque la pièce fournisseur a une taille de lot : la page demande désormais si le nombre correspond à des lots ou à des articles individuels, avec articles individuels présélectionné. Toucher le champ de quantité sélectionne sa valeur, de sorte que la saisie la remplace.",
   },
   migrations: {
     up: async ({ effects }) => {},
