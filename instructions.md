@@ -8,7 +8,7 @@
 
 ## What you get on StartOS
 
-One **Web Interface** with the InvenTree web app and REST API. The database, background worker and file server are included. The web app also opens on phones, although InvenTree designs it for tablets and desktops.
+One **Web Interface** with the InvenTree web app and REST API. The database, background worker and file server are included. The web app also opens on phones, although InvenTree designs it for tablets and desktops. On Android, open the menu in Chrome and choose **Install app**; on iPhone, use **Share > Add to Home Screen**. Your phone has to trust the server's certificate for the install option to appear.
 
 ## Getting set up
 

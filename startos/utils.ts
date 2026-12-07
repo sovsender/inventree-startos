@@ -68,6 +68,10 @@ export const prepareScript = `
 set -e
 cd /home/inventree
 env -u INVENTREE_PY_ENV ./init.sh true
+# Registers the service worker that Caddy serves at /sw.js
+page=/home/inventree/src/backend/InvenTree/web/templates/web/index.html
+grep -q serviceWorker "$page" || sed -i 's#</head>#<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")</script></head>#' "$page"
+grep -q serviceWorker "$page" || echo "WARNING: could not add the service worker to the web page"
 cat > ${gunicornConf} <<'EOF'
 ${gunicornConfPy}EOF
 want=$(/usr/local/bin/python -c 'import sys;print("%d.%d"%sys.version_info[:2])')

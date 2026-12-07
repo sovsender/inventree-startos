@@ -85,6 +85,7 @@ StartOS backups hold a `pg_dump` of the database plus the `main` and `startos` v
 - USB label printers and scanners attached to the server are not supported.
 - Plugin installation needs internet access; if it fails the service still starts and retries next time.
 - One web worker and two background workers (upstream's compose default is four each). The web worker handles four requests at once.
+- The web page can be installed as an app: Caddy serves its own manifest at `/static/img/favicon/manifest.json` (the page already links that path; upstream's copy is not installable) and a pass-through service worker at `/sw.js`, and the `prepare` oneshot adds the script that registers it to `web/templates/web/index.html`. Browsers only offer installation over HTTPS the phone trusts. The icons are upstream's 192 and 310 px files; there is no 512 px one.
 - To save memory, Python's garbage collector is told to skip everything loaded at startup (`gc.freeze()`), so the processes keep sharing it. The server runs with `gunicorn.startos.conf.py`, which extends upstream's `gunicorn.conf.py`; the background worker runs `qcluster` directly instead of `invoke worker`.
 
 ---

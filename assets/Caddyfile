@@ -27,6 +27,40 @@
 		max_size 100MB
 	}
 
+	# The page already links this manifest. Upstream's copy has no start_url or
+	# display mode, and its icon paths do not exist, so browsers refuse to install it
+	handle /static/img/favicon/manifest.json {
+		header Content-Type application/manifest+json
+		header Cache-Control no-cache
+		respond <<JSON
+			{
+			  "name": "InvenTree",
+			  "short_name": "InvenTree",
+			  "start_url": "/web/",
+			  "scope": "/",
+			  "display": "standalone",
+			  "background_color": "#ffffff",
+			  "theme_color": "#ffffff",
+			  "icons": [
+			    { "src": "/static/img/favicon/android-icon-192x192.png", "sizes": "192x192", "type": "image/png" },
+			    { "src": "/static/img/favicon/ms-icon-310x310.png", "sizes": "310x310", "type": "image/png" }
+			  ]
+			}
+			JSON 200
+	}
+
+	# Passes every request through; it exists because browsers want one to install
+	handle /sw.js {
+		header Content-Type text/javascript
+		header Cache-Control no-cache
+		header Service-Worker-Allowed /
+		respond <<JS
+			self.addEventListener('install', () => self.skipWaiting())
+			self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
+			self.addEventListener('fetch', (e) => e.respondWith(fetch(e.request)))
+			JS 200
+	}
+
 	handle_path /static/* {
 		import cors-headers static
 
