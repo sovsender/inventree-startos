@@ -8,7 +8,7 @@
 
 ## What you get on StartOS
 
-One **Web Interface** with the InvenTree web app and REST API. The database, background worker and file server are included. The web app also opens on phones, although InvenTree designs it for tablets and desktops. On Android, open the menu in Chrome and choose **Install app**; on iPhone, use **Share > Add to Home Screen**. Your phone has to trust the server's certificate for the install option to appear.
+One **Web Interface** with the InvenTree web app and REST API. The database, background worker and file server are included. The web app also opens on phones, although InvenTree designs it for tablets and desktops.
 
 ## Getting set up
 
@@ -16,6 +16,10 @@ One **Web Interface** with the InvenTree web app and REST API. The database, bac
 2. Start InvenTree. The first start takes several minutes.
 3. Open the **Web Interface** and sign in as `admin`.
 4. If you use links, QR codes with addresses, or email, run **Set Primary URL** and **Configure SMTP**.
+
+## The phone page
+
+Open `/m/` on your server's address (for example `https://your-server/m/`) on your phone and sign in with your InvenTree username and password. It is a simpler view made for phones. The first page shows the parts that are running low, with a button to add a new part. Open a part to see where it is and to take, add, count or move stock, create a new stock entry (with an optional supplier part, which you can create there, and a purchase price), or set its **low-stock level**, which decides when it appears on the first page (until you set one, a part never counts as low). You can also search parts and browse categories. Taking everything from a stock entry asks you to confirm, because InvenTree then removes the empty entry. To keep it on your home screen, use your browser's **Install app** or **Add to Home Screen** option, which needs a secure (https) connection your phone trusts. The normal web interface is unchanged.
 
 ## Printing labels
 
