@@ -101,9 +101,54 @@ nav.tabs a.on{color:var(--primary)}
 .login h1{margin:0 0 6px}
 .spinner{margin:34px auto;width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--primary);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+/* wide-screen layout */
+#side{display:none}
+@media (min-width:960px){
+  html,body{height:100%}
+  body{padding-bottom:0;display:flex;overflow:hidden}
+  #side{display:flex;flex-direction:column;width:400px;flex:none;height:100vh;background:var(--card);border-right:1px solid var(--line)}
+  #side:empty{display:none}
+  .app{max-width:none;margin:0;flex:1;min-width:0;height:100vh;overflow:auto}
+  header.top{padding:16px 32px}
+  header.top h1{font-size:22px}
+  header.top .icon-btn[data-act=back]{display:none}
+  main{max-width:900px;padding:8px 32px 48px}
+  nav.tabs{display:none}
+  .sheet-bg{align-items:center}
+  .sheet{border-radius:18px;max-width:520px;padding-bottom:18px}
+  .toast{bottom:32px}
+  .stocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+  .stocks .stock{margin:0}
+  .summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+  .summary>*{margin:0!important}
+  .summary.one{grid-template-columns:1fr}
+  .row:hover,.btn:hover{filter:brightness(.97)}
+  #side .sidehead{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 8px}
+  #side .brand{font-size:20px;font-weight:800}
+  #side .sidehead .btn{height:40px;font-size:15px;padding:0 14px}
+  #side .sidesearch{padding:6px 18px 8px}
+  #side .sidesearch input{height:44px}
+  #side .sidenav{display:flex;gap:6px;padding:0 18px 6px}
+  #side .sidenav a,#side .sidenav button{padding:6px 10px;border-radius:8px;background:transparent;border:1px solid var(--line);font-size:14px;color:var(--muted);cursor:pointer}
+  #side .sidelist{flex:1;overflow:auto;padding:0 18px 18px}
+  #side .sidelist h2{margin:14px 2px 8px}
+  #side .row{min-height:58px;padding:9px 11px}
+  #side .row.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
+  .login{max-width:440px;margin:60px auto 0}
+  .hint{max-width:520px;margin:90px auto;text-align:center;color:var(--muted)}
+  .hint b{display:block;font-size:20px;color:var(--text);margin-bottom:8px}
+}
+/* part editing */
+.switches{margin:6px 0 0}
+label.sw{display:flex;gap:12px;align-items:flex-start;margin:12px 4px;color:var(--text);font-size:16px}
+label.sw input{width:24px;height:24px;flex:none;margin-top:2px}
+label.sw small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+input[type=file]{width:100%;padding:10px 0;font-size:15px}
 </style>
 </head>
 <body>
+<aside id="side"></aside>
 <div class="app" id="app"></div>
 <div id="layer"></div>
 <script>
@@ -135,9 +180,10 @@ function errText(j) {
 }
 async function api(path, { method = 'GET', body } = {}) {
   const headers = { Accept: 'application/json', Authorization: 'Token ' + store.token }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const form = typeof FormData !== 'undefined' && body instanceof FormData
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   let r
-  try { r = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined }) }
+  try { r = await fetch(path, { method, headers, body: body !== undefined ? (form ? body : JSON.stringify(body)) : undefined }) }
   catch { throw new ApiError(0, 'Cannot reach the server. Check your connection.') }
   if (r.status === 401) { store.token = null; location.hash = '#/'; render(); throw new ApiError(401, 'Signed out') }
   let j = null
@@ -239,10 +285,11 @@ function partRow(p) {
   const low = num(p.minimum_stock) > 0 && num(total) < num(p.minimum_stock)
   return `<a class="row" href="#/part/${p.pk}">${thumb(p)}
     <div class="grow"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.IPN ? p.IPN + ' · ' : '')}${esc(p.description || p.category_name || '')}</div></div>
-    <div class="qty">${fmt(total)}<small>${esc(p.units || 'in stock')}${low ? ' · low' : ''}</small></div></a>`
+    <div class="qty">${fmt(total)}<small>${esc(p.units || 'in stock')}${p.active === false ? ' · inactive' : low ? ' · low' : ''}</small></div></a>`
 }
 
 async function homeView() {
+  if (wide()) { app.innerHTML = shell('Inventory', '<div class="hint"><b>Pick a part on the left</b>Search above, or choose one of the parts running low. Use New part to add something.</div>', { back: false }); return }
   app.innerHTML = shell('Low stock', '<div class="spinner"></div>', { back: false })
   const mine = current
   const parts = results(await api('/api/part/?' + q({ low_stock: true, active: true, limit: 100, ordering: 'name' })))
@@ -257,11 +304,12 @@ async function homeView() {
 }
 
 async function searchView(term) {
+  if (wide()) { app.innerHTML = shell('Search', '<div class="hint"><b>Search is on the left</b>Type in the search box above the list.</div>'); setTimeout(() => $('#sideq')?.focus(), 50); return }
   app.innerHTML = shell('Search', `<form class="search" id="sf"><input id="sq" type="search" value="${esc(term)}" placeholder="Search parts" enterkeyhint="search" autocomplete="off"><button class="btn primary">Go</button></form>${term ? '<div class="spinner"></div>' : ''}`)
   $('#sf').onsubmit = (e) => { e.preventDefault(); const v = $('#sq').value.trim(); if (v) location.hash = '#/search/' + encodeURIComponent(v) }
   if (!term) { $('#sq').focus(); return }
   const mine = current
-  const parts = results(await api('/api/part/?' + q({ search: term, limit: 40, active: true })))
+  const parts = results(await api('/api/part/?' + q({ search: term, limit: 40 })))
   if (mine !== current) return
   $('.spinner').outerHTML = parts.length
     ? `<div class="list">${parts.map(partRow).join('')}</div>`
@@ -301,13 +349,17 @@ async function partView(id, focus) {
   const total = items.reduce((s, i) => s + num(i.quantity), 0)
   const low = num(part.minimum_stock) > 0 && total < num(part.minimum_stock)
   app.innerHTML = shell(part.name, `
-    <div class="card hero">${thumb(part)}<div><h2>${esc(part.name)}</h2><div class="s">${esc(part.description || '')}</div>
-      <div class="s">${esc([part.IPN, part.category_name].filter(Boolean).join(' · '))}</div></div></div>
-    <div class="card total"><span>In stock</span><b>${fmt(total)}<small style="font-size:16px;color:var(--muted);font-weight:400">${esc(unitOf(part))}</small></b></div>
+    <div class="summary one"><div class="card hero">${thumb(part)}<div style="flex:1;min-width:0"><h2>${esc(part.name)}${part.active === false ? ' <span class="badge warn">Inactive</span>' : ''}</h2><div class="s">${esc(part.description || '')}</div>
+      <div class="s">${esc([part.IPN, part.category_name].filter(Boolean).join(' · '))}</div></div>
+      <button class="icon-btn" data-act="editpart" aria-label="Edit part" title="Edit part">${icon('edit', 20)}</button></div>
+    </div>
+    <div class="summary"><div class="card total"><span>In stock</span><b>${fmt(total)}<small style="font-size:16px;color:var(--muted);font-weight:400">${esc(unitOf(part))}</small></b></div>
     <button class="row" data-act="minlevel" style="margin-bottom:6px${low ? ';border-color:var(--warn)' : ''}"><div class="grow"><div class="t">${low ? 'Running low' : 'Low-stock level'}</div>
-      <div class="s">${num(part.minimum_stock) > 0 ? `Shows on the main page below ${fmt(part.minimum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to choose when this counts as low.'}</div></div><span class="chev">${icon('edit', 18)}</span></button>
+      <div class="s">${num(part.minimum_stock) > 0 ? `Shows on the main page below ${fmt(part.minimum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to choose when this counts as low.'}</div></div><span class="chev">${icon('edit', 18)}</span></button></div>
+    <button class="row" data-act="maxlevel" style="margin-bottom:6px"><div class="grow"><div class="t">Maximum stock</div>
+      <div class="s">${num(part.maximum_stock) > 0 ? `Up to ${fmt(part.maximum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to set an upper limit.'}</div></div><span class="chev">${icon('edit', 18)}</span></button>
     <h2>Where it is</h2>
-    ${items.length ? items.map((i) => stockCard(i, part)).join('') : '<div class="empty">None in stock.</div>'}
+    ${items.length ? `<div class="stocks">${items.map((i) => stockCard(i, part)).join('')}</div>` : '<div class="empty">None in stock.</div>'}
     <button class="btn primary block" data-act="newstock" style="margin-top:6px">${icon('plus', 20)}New stock entry</button>`)
   loadImages(app)
   if (focus) { const el = $(`[data-item="${focus}"].stock`); if (el) { el.scrollIntoView({ block: 'center' }); el.style.outline = '3px solid var(--primary)' } }
@@ -386,7 +438,7 @@ async function adjust(kind, item, qtyV, notes, location) {
 }
 
 function findItem(id) { return partCache.items.find((i) => String(i.pk) === String(id)) }
-const afterChange = (msg) => { toast(msg); partView(partCache.part.pk) }
+const afterChange = (msg) => { toast(msg); partView(partCache.part.pk); refreshSide() }
 
 function takeSheet(item) {
   const part = partCache.part, u = part.units || ''
@@ -432,6 +484,77 @@ function minLevelSheet() {
     unit: `${fmt(part.in_stock)}${unitOf(part)} in stock now`, label: 'Save', allowZero: true,
     onSubmit: async (v) => { await api(`/api/part/${part.pk}/`, { method: 'PATCH', body: { minimum_stock: v } }); toast('Saved'); partView(part.pk) },
   })
+}
+
+function maxLevelSheet() {
+  const part = partCache.part
+  quantitySheet({
+    title: 'Maximum stock', sub: `${part.name}: an upper limit for the total. 0 clears it.`, start: num(part.maximum_stock),
+    unit: `${fmt(part.in_stock)}${unitOf(part)} in stock now`, label: 'Save', allowZero: true,
+    onSubmit: async (v) => { await api(`/api/part/${part.pk}/`, { method: 'PATCH', body: { maximum_stock: v } }); toast('Saved'); partView(part.pk) },
+  })
+}
+
+/* Shrink a phone photo before upload: longest side 1600 px, JPEG */
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file)
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas')
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      URL.revokeObjectURL(url)
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read that picture.'))), 'image/jpeg', 0.85)
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that picture.')) }
+    img.src = url
+  })
+}
+
+function editPartSheet() {
+  const part = partCache.part
+  let cat = part.category ? { pk: part.category, pathstring: part.category_name || '' } : null
+  const sw = (id, on, title, help) => `<label class="sw"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span>${title}<small>${help}</small></span></label>`
+  const s = sheet(`<h3>Edit part</h3><div class="sub">${esc(part.name)}</div>
+    <label for="en">Name</label><input id="en" type="text" value="${esc(part.name)}" autocomplete="off">
+    <label for="ed">Description</label><input id="ed" type="text" value="${esc(part.description || '')}" autocomplete="off">
+    <label>Category</label><button class="row" id="ec" type="button"><div class="grow"><div class="t" id="ect">${esc(cat ? cat.pathstring : 'No category')}</div></div><span class="chev">›</span></button>
+    <label for="ei">Picture</label><input id="ei" type="file" accept="image/*"><div class="sub" id="eis">${part.image ? 'Choose a photo to replace the current picture.' : 'No picture yet. Choose a photo to add one.'}</div>
+    <div class="switches">
+      ${sw('sa', part.active, 'Active', 'Turn off for a part you no longer use. It stops showing in the low-stock list.')}
+      ${sw('sp', part.purchaseable, 'Purchaseable', 'Can be bought from suppliers. Needed to add a supplier part.')}
+      ${sw('sc', part.consumable, 'Consumable', 'Used up in use, such as glue or a fastener.')}
+      ${sw('sl', part.locked, 'Locked', 'Protects its parameters and bill of materials from changes, and stops the part being deleted.')}
+    </div>
+    <div class="actions"><button class="btn" data-x type="button">Cancel</button><button class="btn primary" id="go">Save</button></div>`)
+  const go = $('#go', s.el), name = $('#en', s.el)
+  const check = () => { go.disabled = !name.value.trim() }
+  name.addEventListener('input', check)
+  $('#ec', s.el).onclick = () => pickCategory((c) => { cat = c; $('#ect', s.el).textContent = c.pathstring })
+  s.el.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) s.close() })
+  go.onclick = async () => {
+    go.disabled = true
+    const body = {}, want = {
+      name: name.value.trim(), description: $('#ed', s.el).value.trim(), category: cat ? cat.pk : null,
+      active: $('#sa', s.el).checked, purchaseable: $('#sp', s.el).checked, consumable: $('#sc', s.el).checked, locked: $('#sl', s.el).checked,
+    }
+    for (const k of Object.keys(want)) if (want[k] !== (k === 'description' ? part.description || '' : part[k] ?? null)) body[k] = want[k]
+    const file = $('#ei', s.el).files[0]
+    let saved = false
+    try {
+      if (Object.keys(body).length) { await api(`/api/part/${part.pk}/`, { method: 'PATCH', body }); saved = true }
+      if (file) {
+        const fd = new FormData(); fd.append('image', await shrinkImage(file), `part-${part.pk}.jpg`)
+        await api(`/api/part/${part.pk}/`, { method: 'PATCH', body: fd })
+      }
+      s.close()
+      if (!Object.keys(body).length && !file) return toast('Nothing changed')
+      afterChange('Saved')
+    } catch (e) {
+      if (saved) { s.close(); afterChange('Saved, but the picture failed: ' + e.message) }
+      else { toast(e.message, true); check() }
+    }
+  }
 }
 
 /* Picker for locations and categories: search, or drill down level by level */
@@ -511,7 +634,7 @@ function newStockSheet() {
         api('/api/company/?' + q({ is_supplier: true, active: true, limit: 100 })),
       ])
       results(parts).forEach((r) => { sps[r.pk] = r })
-      sp.innerHTML = '<option value="">None</option>' + results(parts).map((r) => `<option value="${r.pk}">${esc(r.SKU)} · ${esc(r.supplier_detail?.name || '')}</option>`).join('') + '<option value="new">New supplier part…</option>'
+      sp.innerHTML = '<option value="">None</option>' + results(parts).map((r) => `<option value="${r.pk}">${esc(r.SKU)} · ${esc(r.supplier_detail?.name || '')}</option>`).join('') + (part.purchaseable ? '<option value="new">New supplier part…</option>' : '')
       su.innerHTML = '<option value="">Choose a supplier</option>' + results(sups).map((r) => `<option value="${r.pk}">${esc(r.name)}</option>`).join('')
     } catch (e) { toast(e.message, true) }
   })()
@@ -563,6 +686,35 @@ function newView() {
   }
 }
 
+
+/* sidebar (wide screens) */
+const wide = () => matchMedia('(min-width:960px)').matches
+function markActive() {
+  const m = (location.hash || '').match(/^#\/part\/(\d+)/)
+  $$('#side .row').forEach((a) => a.classList.toggle('on', !!m && a.getAttribute('href') === '#/part/' + m[1]))
+}
+let sideTimer, sideSeq = 0
+async function refreshSide() {
+  const side = $('#side'); if (!side) return
+  if (!store.token || !wide()) { side.innerHTML = ''; return }
+  if (!$('#sideq')) {
+    side.innerHTML = `<div class="sidehead"><div class="brand">InvenTree</div><a class="btn primary" href="#/new">${icon('plus', 18)}New part</a></div>
+      <div class="sidesearch"><input id="sideq" type="search" placeholder="Search parts" autocomplete="off"></div>
+      <div class="sidenav"><a href="#/cat">Categories</a><button id="sideout" type="button">Sign out</button></div>
+      <div class="sidelist" id="sidelist"><div class="spinner"></div></div>`
+    $('#sideq').addEventListener('input', () => { clearTimeout(sideTimer); sideTimer = setTimeout(refreshSide, 250) })
+    $('#sideout').onclick = () => { store.token = null; location.hash = '#/'; render() }
+  }
+  const term = $('#sideq').value.trim(), mine = ++sideSeq
+  const parts = results(await api('/api/part/?' + q(term ? { search: term, limit: 40 } : { low_stock: true, active: true, limit: 100, ordering: 'name' })))
+  if (mine !== sideSeq) return
+  $('#sidelist').innerHTML = `<h2>${term ? `Results (${parts.length})` : `Running low (${parts.length})`}</h2>` +
+    (parts.length ? `<div class="list">${parts.map(partRow).join('')}</div>` : `<div class="empty">${term ? 'No parts match.' : 'Nothing is running low.'}</div>`)
+  loadImages($('#sidelist')); markActive()
+}
+window.addEventListener('hashchange', markActive)
+window.addEventListener('resize', () => { if (!!$('#sideq') !== wide() && store.token) refreshSide() })
+
 /* ---------- global actions and routing ---------- */
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return
@@ -571,6 +723,8 @@ document.addEventListener('click', (e) => {
   if (act === 'logout') { store.token = null; location.hash = '#/'; render() }
   if (act === 'newstock') newStockSheet()
   if (act === 'minlevel') minLevelSheet()
+  if (act === 'maxlevel') maxLevelSheet()
+  if (act === 'editpart') editPartSheet()
   const item = b.dataset.item && findItem(b.dataset.item)
   if (item) ({ take: takeSheet, addq: addSheet, count: countSheet, move: moveSheet })[act]?.(item)
 })
@@ -578,7 +732,8 @@ document.addEventListener('click', (e) => {
 async function render() {
   $('#layer').innerHTML = ''
   const mine = ++current
-  if (!store.token) return loginView()
+  if (!store.token) { refreshSide(); return loginView() }
+  if (!$('#sideq') && wide()) refreshSide(); else markActive()
   const [, route = '', a = '', b = ''] = (location.hash || '#/').split('?')[0].split('/')
   const qs = new URLSearchParams((location.hash.split('?')[1]) || '')
   try {
@@ -591,7 +746,7 @@ async function render() {
     if (err.status === 401 || mine !== current) return
     app.innerHTML = shell('Problem', `<div class="err">${esc(err.message)}</div><button class="btn block" onclick="render()">Try again</button>`)
   }
-  window.scrollTo(0, 0)
+  window.scrollTo(0, 0); $('.app') && ($('.app').scrollTop = 0)
 }
 window.addEventListener('hashchange', render)
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/m/sw.js').catch(() => {})

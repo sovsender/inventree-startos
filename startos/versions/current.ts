@@ -1,18 +1,18 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '1.7.5:6',
+  version: '1.7.5:7',
   releaseNotes: {
     en_US:
-      'Fixes adding a stock entry on the phone page when the supplier part has a pack size: the page now asks whether the number is packs or individual items, with individual items preselected. Tapping the quantity box now selects its value, so typing replaces it.',
+      'The /m/ page now works as a PC page too: on wide screens it shows search and the parts running low beside the selected part. You can edit a part (name, description, category, picture, and the active, purchaseable, consumable and locked switches) and set its maximum stock.',
     es_ES:
-      'Corrige la creación de una entrada de stock en la página para teléfonos cuando la pieza de proveedor tiene un tamaño de paquete: ahora la página pregunta si el número son paquetes o artículos individuales, con artículos individuales preseleccionado. Al tocar el campo de cantidad se selecciona su valor, así que al escribir se reemplaza.',
+      'La página /m/ ahora también sirve como página para PC: en pantallas anchas muestra la búsqueda y las piezas con poco stock junto a la pieza seleccionada. Puede editar una pieza (nombre, descripción, categoría, imagen y los interruptores activa, comprable, consumible y bloqueada) y fijar su stock máximo.',
     de_DE:
-      'Behebt das Anlegen eines Bestandseintrags auf der Smartphone-Seite, wenn das Lieferantenteil eine Packungsgröße hat: Die Seite fragt jetzt, ob die Zahl Packungen oder einzelne Artikel bedeutet, wobei einzelne Artikel vorausgewählt ist. Beim Antippen des Mengenfelds wird der Wert markiert, sodass Eingaben ihn ersetzen.',
+      'Die Seite /m/ funktioniert jetzt auch als PC-Seite: Auf breiten Bildschirmen zeigt sie Suche und knappe Teile neben dem gewählten Teil. Sie können ein Teil bearbeiten (Name, Beschreibung, Kategorie, Bild sowie die Schalter aktiv, käuflich, Verbrauchsmaterial und gesperrt) und seinen Höchstbestand festlegen.',
     pl_PL:
-      'Naprawia dodawanie wpisu zapasów na stronie dla telefonów, gdy część dostawcy ma rozmiar opakowania: strona pyta teraz, czy liczba oznacza opakowania, czy pojedyncze sztuki, z wstępnie wybranymi pojedynczymi sztukami. Dotknięcie pola ilości zaznacza jego wartość, więc wpisywanie ją zastępuje.',
+      'Strona /m/ działa teraz także jako strona na komputer: na szerokich ekranach pokazuje wyszukiwanie i części kończące się w magazynie obok wybranej części. Można edytować część (nazwę, opis, kategorię, zdjęcie oraz przełączniki aktywna, możliwa do zakupu, materiał zużywalny i zablokowana) i ustawić jej maksymalny stan.',
     fr_FR:
-      "Corrige l'ajout d'une entrée de stock sur la page pour téléphones lorsque la pièce fournisseur a une taille de lot : la page demande désormais si le nombre correspond à des lots ou à des articles individuels, avec articles individuels présélectionné. Toucher le champ de quantité sélectionne sa valeur, de sorte que la saisie la remplace.",
+      'La page /m/ fonctionne désormais aussi comme page pour PC : sur les grands écrans, elle affiche la recherche et les pièces en stock faible à côté de la pièce choisie. Vous pouvez modifier une pièce (nom, description, catégorie, image et les options active, achetable, consommable et verrouillée) et définir son stock maximum.',
   },
   migrations: {
     up: async ({ effects }) => {},

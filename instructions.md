@@ -19,7 +19,15 @@ One **Web Interface** with the InvenTree web app and REST API. The database, bac
 
 ## The phone page
 
-Open `/m/` on your server's address (for example `https://your-server/m/`) on your phone and sign in with your InvenTree username and password. It is a simpler view made for phones. The first page shows the parts that are running low, with a button to add a new part. Open a part to see where it is and to take, add, count or move stock, create a new stock entry (with an optional supplier part, which you can create there, and a purchase price; the page puts new stock in your stock location when you have just one, if the supplier part comes in packs, the page asks whether your number is packs or individual items (items is preselected), and with packs the price is per pack; the price is in your server's default currency, which you change under Admin Center > Pricing), or set its **low-stock level**, which decides when it appears on the first page (until you set one, a part never counts as low). You can also search parts and browse categories. Taking everything from a stock entry asks you to confirm, because InvenTree then removes the empty entry. To keep it on your home screen, use your browser's **Install app** or **Add to Home Screen** option, which needs a secure (https) connection your phone trusts. The normal web interface is unchanged.
+Open `/m/` on your server's address (for example `https://your-server/m/`) on your phone or PC and sign in with your InvenTree username and password. It is a simpler view of the same inventory. The first page shows the parts that are running low, with a button to add a new part. On a wide screen, such as a PC, search and the parts running low sit in a column on the left, and the part you choose opens on the right.
+
+Open a part to see where it is and to take, add, count or move stock, or to create a new stock entry:
+
+- A new stock entry can have a supplier part (pick one, or create one there) and a purchase price. The price is in your server's default currency, which you change under **Admin Center > Pricing**. If the supplier part comes in packs, the page asks whether your number is packs or individual items (items is preselected); with packs, the price is per pack. The page puts new stock in your stock location when you have just one.
+- Set the part's **low-stock level**, which decides when it appears on the first page (until you set one, a part never counts as low), and its **maximum stock**.
+- **Edit** the part with the pencil icon: name, description, category, picture, and whether it is active, purchaseable, consumable or locked. A part you turn off (inactive) leaves the running-low list, but search still finds it so you can turn it back on. Keep **Purchaseable** on for parts you buy, because a part that is not purchaseable cannot get a new supplier part.
+
+You can also search parts and browse categories. Taking everything from a stock entry asks you to confirm, because InvenTree then removes the empty entry. To keep it on your home screen, use your browser's **Install app** or **Add to Home Screen** option, which needs a secure (https) connection your phone trusts. The normal web interface is unchanged.
 
 ## Printing labels
 
