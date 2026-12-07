@@ -113,14 +113,14 @@ nav.tabs a.on{color:var(--primary)}
   header.top{padding:16px 32px}
   header.top h1{font-size:22px}
   header.top .icon-btn[data-act=back]{display:none}
-  main{max-width:900px;padding:8px 32px 48px}
+  main{max-width:none;padding:8px 32px 48px}
   nav.tabs{display:none}
   .sheet-bg{align-items:center}
   .sheet{border-radius:18px;max-width:520px;padding-bottom:18px}
   .toast{bottom:32px}
   .stocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
   .stocks .stock{margin:0}
-  .summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+  .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
   .summary>*{margin:0!important}
   .summary.one{grid-template-columns:1fr}
   .row:hover,.btn:hover{filter:brightness(.97)}
@@ -355,9 +355,9 @@ async function partView(id, focus) {
     </div>
     <div class="summary"><div class="card total"><span>In stock</span><b>${fmt(total)}<small style="font-size:16px;color:var(--muted);font-weight:400">${esc(unitOf(part))}</small></b></div>
     <button class="row" data-act="minlevel" style="margin-bottom:6px${low ? ';border-color:var(--warn)' : ''}"><div class="grow"><div class="t">${low ? 'Running low' : 'Low-stock level'}</div>
-      <div class="s">${num(part.minimum_stock) > 0 ? `Shows on the main page below ${fmt(part.minimum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to choose when this counts as low.'}</div></div><span class="chev">${icon('edit', 18)}</span></button></div>
+      <div class="s">${num(part.minimum_stock) > 0 ? `Shows on the main page below ${fmt(part.minimum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to choose when this counts as low.'}</div></div><span class="chev">${icon('edit', 18)}</span></button>
     <button class="row" data-act="maxlevel" style="margin-bottom:6px"><div class="grow"><div class="t">Maximum stock</div>
-      <div class="s">${num(part.maximum_stock) > 0 ? `Up to ${fmt(part.maximum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to set an upper limit.'}</div></div><span class="chev">${icon('edit', 18)}</span></button>
+      <div class="s">${num(part.maximum_stock) > 0 ? `Up to ${fmt(part.maximum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to set an upper limit.'}</div></div><span class="chev">${icon('edit', 18)}</span></button></div>
     <h2>Where it is</h2>
     ${items.length ? `<div class="stocks">${items.map((i) => stockCard(i, part)).join('')}</div>` : '<div class="empty">None in stock.</div>'}
     <button class="btn primary block" data-act="newstock" style="margin-top:6px">${icon('plus', 20)}New stock entry</button>`)
