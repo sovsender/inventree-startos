@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>InvenTree</title>
 <link rel="manifest" href="/m/manifest.webmanifest">
-<meta name="theme-color" content="#1f6feb">
+<meta name="theme-color" content="#3d5afe">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="/static/img/favicon/apple-icon-180x180.png">
 <link rel="icon" href="/static/img/favicon/favicon-32x32.png">
 <style>
 :root{
-  --bg:#f4f5f7;--card:#fff;--text:#16181d;--muted:#667085;--line:#e4e7ec;
-  --primary:#1f6feb;--primary-text:#fff;--danger:#d92d20;--warn:#b54708;--warn-bg:#fffaeb;--ok:#067647;
-  --radius:14px;--tap:52px;
+  --bg:#f5f6fa;--card:#fff;--text:#14171f;--muted:#68707f;--line:#e6e9f0;--soft:#eef1f8;
+  --primary:#3d5afe;--primary-text:#fff;--shadow:0 1px 2px rgba(20,23,31,.05),0 4px 14px rgba(20,23,31,.04);--danger:#d92d20;--warn:#b54708;--warn-bg:#fffaeb;--ok:#067647;
+  --radius:16px;--tap:50px;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#0f1115;--card:#1a1d24;--text:#f1f3f6;--muted:#9aa3b2;--line:#2b303a;--primary:#4c8dff;--primary-text:#0b0f17;--danger:#ff6b60;--warn:#fdb022;--warn-bg:#2a2112;--ok:#47cd89}
+  :root{--bg:#0e1015;--card:#171a22;--text:#f1f3f7;--muted:#9aa3b5;--line:#272c38;--soft:#1f2430;--shadow:0 1px 2px rgba(0,0,0,.3);--primary:#7b8cff;--primary-text:#0b0e1a;--danger:#ff6b60;--warn:#fdb022;--warn-bg:#2a2112;--ok:#47cd89}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -24,15 +24,15 @@ body{background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-syste
 a{color:inherit;text-decoration:none}
 button,input,select,textarea{font:inherit;color:inherit}
 .app{max-width:680px;margin:0 auto}
-header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
-header.top h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+header.top h1{font-size:19px;font-weight:700;letter-spacing:-.01em;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-btn{min-width:44px;height:44px;border:0;border-radius:12px;background:transparent;font-size:22px;display:grid;place-items:center;cursor:pointer}
 .icon-btn:active{background:var(--line)}
 main{padding:12px}
-h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 4px 8px}
-.card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line)}
+h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 4px 8px}
+.card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow)}
 .list{display:flex;flex-direction:column;gap:8px}
-.row{display:flex;align-items:center;gap:12px;padding:12px;min-height:64px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);width:100%;text-align:left;cursor:pointer}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:64px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);width:100%;text-align:left;cursor:pointer}
 .row:active{background:var(--line)}
 .row .grow{flex:1;min-width:0}
 .row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -40,16 +40,16 @@ h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute
 .row .qty{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .row .qty small{display:block;color:var(--muted);font-weight:400}
 .chev{color:var(--muted);font-size:20px}
-.thumb{width:44px;height:44px;border-radius:10px;background:var(--line) center/cover no-repeat;display:grid;place-items:center;font-weight:700;color:var(--muted);flex:none;overflow:hidden}
+.thumb{width:44px;height:44px;border-radius:12px;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;font-weight:700;color:var(--muted);flex:none;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .search{display:flex;gap:8px}
 .search input{flex:1}
 input[type=text],input[type=search],input[type=number],input[type=password],textarea,select{width:100%;height:var(--tap);padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:17px}
 textarea{height:auto;padding:12px 14px;min-height:80px}
 label{display:block;font-size:14px;color:var(--muted);margin:14px 4px 6px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--tap);padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--tap);padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;font-size:17px}
 .btn:active{filter:brightness(.92)}
-.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-text);box-shadow:0 4px 12px color-mix(in srgb,var(--primary) 35%,transparent)}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
 .btn.block{display:flex;width:100%}
 .btn[disabled]{opacity:.45;pointer-events:none}
@@ -76,14 +76,15 @@ label{display:block;font-size:14px;color:var(--muted);margin:14px 4px 6px}
 .crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:var(--muted);font-size:14px;margin:2px 4px 10px}
 .crumbs a{padding:6px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
 .notice{padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:15px;margin:10px 0}
-.sup .t{font-weight:700}.sup .pb{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:14px}.sup .pb span{white-space:nowrap}.sup-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.sup-act .btn{padding:6px 12px;font-size:14px;text-decoration:none}
+.sup{padding:14px}.sup .t{font-weight:700}.sup .pb{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:14px}.sup .pb span{white-space:nowrap}.sup-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.sup-act .btn{padding:6px 12px;font-size:14px;text-decoration:none}
 .empty{padding:28px 12px;text-align:center;color:var(--muted)}
 .err{padding:14px;border-radius:12px;background:var(--warn-bg);color:var(--danger);margin:12px 0}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs div{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;font-size:12px;color:var(--muted);font-weight:600}
 nav.tabs a svg{display:block}
 nav.tabs a.on{color:var(--primary)}
+nav.tabs a.on svg{background:var(--soft);border-radius:999px;padding:4px 14px;width:24px;height:24px;box-sizing:content-box;margin:-4px 0 2px}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:100%;max-width:680px;max-height:92vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet h3{margin:0 0 4px;font-size:20px}
@@ -140,6 +141,18 @@ nav.tabs a.on{color:var(--primary)}
   .hint{max-width:520px;margin:90px auto;text-align:center;color:var(--muted)}
   .hint b{display:block;font-size:20px;color:var(--text);margin-bottom:8px}
 }
+/* part page: tabs and compact summary */
+.crumb{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:13px;font-weight:600}
+.seg{display:flex;gap:4px;padding:4px;margin:14px 0 12px;background:var(--soft);border-radius:14px}
+.seg button{flex:1;min-width:0;height:42px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button small{min-width:20px;padding:1px 6px;border-radius:999px;background:var(--line);font-size:12px;font-weight:700}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:var(--shadow)}
+.seg button.on small{background:var(--primary);color:var(--primary-text)}
+.panel[hidden]{display:none}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
+.levels .row{min-height:0;padding:10px 12px;margin:0!important}
+.levels .row .t{font-size:15px}
+.levels .row .s{white-space:normal;font-size:13px}
 /* part editing */
 .switches{margin:6px 0 0}
 label.sw{display:flex;gap:12px;align-items:flex-start;margin:12px 4px;color:var(--text);font-size:16px}
@@ -336,6 +349,7 @@ function stockCard(it, part) {
     </div></div>`
 }
 
+let partTab = 'stock'
 let partCache = { part: null, items: [] }
 async function partView(id, focus) {
   app.innerHTML = shell('Part', '<div class="spinner"></div>')
@@ -348,24 +362,29 @@ async function partView(id, focus) {
     api('/api/stock/?' + q({ part: id, has_purchase_price: true, supplier_part_detail: true, ordering: '-creation_date', limit: 200 })).then(results),
   ])
   if (mine !== current) return
+  if (partCache.part?.pk !== part.pk) partTab = 'stock'
   partCache = { part, items, sps, breaks }
   store.recent = [{ id: part.pk, name: part.name }, ...store.recent.filter((r) => r.id !== part.pk)]
   const total = items.reduce((s, i) => s + num(i.quantity), 0)
   const low = num(part.minimum_stock) > 0 && total < num(part.minimum_stock)
   app.innerHTML = shell(part.name, `
     <div class="summary one"><div class="card hero">${thumb(part)}<div style="flex:1;min-width:0"><h2>${esc(part.name)}${part.active === false ? ' <span class="badge warn">Inactive</span>' : ''}</h2><div class="s">${esc(part.description || '')}</div>
-      <div class="s">${esc([part.IPN, part.category_name].filter(Boolean).join(' · '))}</div></div>
+      <div class="s">${esc(part.IPN || '')}</div>${part.category ? `<a class="crumb" href="#/cat/${part.category}">${esc(part.category_name || 'Category')}</a>` : ''}</div>
       <button class="icon-btn" data-act="editpart" aria-label="Edit part" title="Edit part">${icon('edit', 20)}</button></div>
     </div>
-    <div class="summary"><div class="card total"><span>In stock</span><b>${fmt(total)}<small style="font-size:16px;color:var(--muted);font-weight:400">${esc(unitOf(part))}</small></b></div>
-    <button class="row" data-act="minlevel" style="margin-bottom:6px${low ? ';border-color:var(--warn)' : ''}"><div class="grow"><div class="t">${low ? 'Running low' : 'Low-stock level'}</div>
-      <div class="s">${num(part.minimum_stock) > 0 ? `Shows on the main page below ${fmt(part.minimum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to choose when this counts as low.'}</div></div><span class="chev">${icon('edit', 18)}</span></button>
-    <button class="row" data-act="maxlevel" style="margin-bottom:6px"><div class="grow"><div class="t">Maximum stock</div>
-      <div class="s">${num(part.maximum_stock) > 0 ? `Up to ${fmt(part.maximum_stock)}${esc(unitOf(part))}` : 'Not set. Tap to set an upper limit.'}</div></div><span class="chev">${icon('edit', 18)}</span></button></div>
-    <h2>Where it is</h2>
-    ${items.length ? `<div class="stocks">${items.map((i) => stockCard(i, part)).join('')}</div>` : '<div class="empty">None in stock.</div>'}
-    <button class="btn primary block" data-act="newstock" style="margin-top:6px">${icon('plus', 20)}New stock entry</button>
-    ${suppliersHtml(sps, breaks)}${historyHtml(bought, sps)}`)
+    <div class="card total" style="margin:12px 0 8px"><span>In stock</span><b>${fmt(total)}<small style="font-size:16px;color:var(--muted);font-weight:400">${esc(unitOf(part))}</small></b></div>
+    <div class="levels">
+      <button class="row" data-act="minlevel"${low ? ' style="border-color:var(--warn)"' : ''}><div class="grow"><div class="t">${low ? 'Running low' : 'Low-stock level'}</div>
+        <div class="s">${num(part.minimum_stock) > 0 ? `Below ${fmt(part.minimum_stock)}${esc(unitOf(part))}` : 'Not set'}</div></div><span class="chev">${icon('edit', 18)}</span></button>
+      <button class="row" data-act="maxlevel"><div class="grow"><div class="t">Maximum stock</div>
+        <div class="s">${num(part.maximum_stock) > 0 ? `Up to ${fmt(part.maximum_stock)}${esc(unitOf(part))}` : 'Not set'}</div></div><span class="chev">${icon('edit', 18)}</span></button></div>
+    <div class="seg" role="tablist">${[['stock', 'Stock', items.length], ['suppliers', 'Suppliers', sps.length], ['prices', 'Prices', bought.filter((i) => num(i.purchase_price) > 0).length]]
+      .map(([k, l, n]) => `<button role="tab" data-act="tab" data-tab="${k}" class="${partTab === k ? 'on' : ''}">${l}<small>${n}</small></button>`).join('')}</div>
+    <div class="panel" data-panel="stock" ${partTab === 'stock' ? '' : 'hidden'}>
+      ${items.length ? `<div class="stocks">${items.map((i) => stockCard(i, part)).join('')}</div>` : '<div class="empty">None in stock.</div>'}
+      <button class="btn primary block" data-act="newstock" style="margin-top:6px">${icon('plus', 20)}New stock entry</button></div>
+    <div class="panel" data-panel="suppliers" ${partTab === 'suppliers' ? '' : 'hidden'}>${suppliersHtml(sps, breaks)}</div>
+    <div class="panel" data-panel="prices" ${partTab === 'prices' ? '' : 'hidden'}>${historyHtml(bought, sps)}</div>`)
   loadImages(app)
   if (focus) { const el = $(`[data-item="${focus}"].stock`); if (el) { el.scrollIntoView({ block: 'center' }); el.style.outline = '3px solid var(--primary)' } }
 }
@@ -383,19 +402,18 @@ function suppliersHtml(sps, breaks) {
       ${pb.length ? `<div class="pb">${pb.map((b) => `<span>${fmt(b.quantity)}+ <b>${money(b.price, b.price_currency)}</b></span>`).join('')}</div>` : '<div class="s">No price breaks.</div>'}
       <div class="sup-act">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Open page</a>` : ''}<button class="btn" data-act="addbreak" data-sp="${sp.pk}">${icon('plus', 18)}Price break</button></div></div>`
   }).join('')
-  return `<h2>Suppliers</h2>${rows ? `<div class="stocks">${rows}</div>` : '<div class="empty">No supplier parts yet. Add one when you add stock.</div>'}`
+  return rows ? `<div class="stocks">${rows}</div>` : '<div class="empty">No supplier parts yet. Add one when you add stock.</div>'
 }
 
 const spName = (sps, id) => { const sp = sps.find((x) => x.pk === id); return sp ? `${sp.supplier_detail?.name || ''} ${sp.SKU}`.trim() : '' }
 
 function historyHtml(bought, sps) {
   const rows = bought.filter((i) => i.purchase_price != null && num(i.purchase_price) > 0)
-  if (!rows.length) return '<h2>Price history</h2><div class="empty">No purchase prices recorded yet.</div>'
+  if (!rows.length) return '<div class="empty">No purchase prices recorded yet.</div>'
   const cur = rows[0].purchase_price_currency
   const same = rows.filter((i) => i.purchase_price_currency === cur).map((i) => num(i.purchase_price))
   const stat = (label, v) => `<div class="card total" style="flex-direction:column;align-items:flex-start;gap:4px"><span>${label}</span><b style="font-size:22px">${money(v, cur)}</b></div>`
-  return `<h2>Price history</h2>
-    <div class="summary">${stat('Latest', same[0])}${stat('Lowest', Math.min(...same))}${stat('Highest', Math.max(...same))}</div>
+  return `<div class="summary">${stat('Latest', same[0])}${stat('Lowest', Math.min(...same))}${stat('Highest', Math.max(...same))}</div>
     <div class="list">${rows.slice(0, 50).map((i) => `<div class="row"><div class="grow"><div class="t">${money(i.purchase_price, i.purchase_price_currency)} each</div>
       <div class="s">${esc((i.creation_date || '').slice(0, 10))}${i.supplier_part ? ' · ' + esc(spName(sps, i.supplier_part)) : ''}</div></div>
       <div class="qty">${fmt(i.quantity)}<small>${i.quantity > 0 ? 'in stock' : 'used up'}</small></div></div>`).join('')}</div>
@@ -779,6 +797,7 @@ document.addEventListener('click', (e) => {
   if (act === 'newstock') newStockSheet()
   if (act === 'minlevel') minLevelSheet()
   if (act === 'maxlevel') maxLevelSheet()
+  if (act === 'tab') { partTab = b.dataset.tab; $$('.seg button').forEach((x) => x.classList.toggle('on', x === b)); $$('.panel').forEach((x) => { x.hidden = x.dataset.panel !== partTab }) }
   if (act === 'editpart') editPartSheet()
   if (act === 'addbreak') priceBreakSheet(b.dataset.sp)
   const item = b.dataset.item && findItem(b.dataset.item)
