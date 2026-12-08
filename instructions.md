@@ -19,7 +19,7 @@ One **Web Interface** with the InvenTree web app and REST API. The database, bac
 
 ## The phone page
 
-Open `/m/` on your server's address (for example `https://your-server/m/`) on your phone or PC and sign in with your InvenTree username and password. It is a simpler view of the same inventory. The first page shows the parts that are running low, with a button to add a new part. On a wide screen, such as a PC, search and the parts running low sit in a column on the left, and the part you choose opens on the right.
+Open `/m/` on your server's address (for example `https://your-server/m/`) on your phone or PC and sign in with your InvenTree username and password. It is a simpler view of the same inventory. The back button returns you to the same place in a list. The first page shows the parts that are running low, with a button to add a new part. On a wide screen, such as a PC, search and the parts running low sit in a column on the left, and the part you choose opens on the right.
 
 Open a part to see its stock level at the top, then three tabs: **Stock** (where it is, with take, add, count and move, and a new stock entry; a serial-numbered item can only be moved), **Suppliers** and **Prices**. The number on each tab says how many entries it holds. The category chip under the part's name opens that category.
 

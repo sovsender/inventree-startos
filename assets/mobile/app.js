@@ -659,6 +659,15 @@ document.addEventListener('click', (e) => {
 /* A bad id in the address makes the API answer 400 or 404 with a field message that means nothing to a person */
 const missing = (msg) => (e) => { throw e.status === 400 || e.status === 404 ? new ApiError(404, msg) : e }
 const safeDecode = (v) => { try { return decodeURIComponent(v) } catch { return v } }
+/* Back and forward return to where you were in the list. Positions are kept per address; a link you tap opens a page at the top. */
+const scrollAt = {}
+let shownHash = null, linkNav = false
+const scroller = () => (wide() ? $('.app') : null)
+document.addEventListener('scroll', () => {
+  if (location.hash === shownHash) scrollAt[shownHash] = scroller() ? scroller().scrollTop : window.scrollY
+}, true)
+document.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) linkNav = true }, true)
+const setScroll = (y) => { const sc = scroller(); if (sc) sc.scrollTop = y; else window.scrollTo(0, y) }
 async function render(keep) {
   $('#layer').innerHTML = ''
   const mine = ++current
@@ -676,7 +685,11 @@ async function render(keep) {
     if (err.status === 401 || mine !== current) return
     app.innerHTML = shell('Problem', `<div class="err">${esc(err.message)}</div><button class="btn block" data-act="retry">Try again</button>`)
   }
-  if (!keep) { window.scrollTo(0, 0); $('.app') && ($('.app').scrollTop = 0) }
+  if (!keep) {
+    setScroll(!linkNav && scrollAt[location.hash] || 0); if (scroller()) window.scrollTo(0, 0)
+    linkNav = false
+  }
+  shownHash = location.hash
 }
 window.addEventListener('hashchange', () => render())
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/m/sw.js').catch(() => {})
