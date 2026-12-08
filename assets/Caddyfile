@@ -32,6 +32,9 @@
 	handle_path /m/* {
 		root * /etc/inventree/mobile
 		header Cache-Control no-cache
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		header X-Content-Type-Options nosniff
+		header Referrer-Policy no-referrer
 		header /manifest.webmanifest Content-Type application/manifest+json
 		header /sw.js Content-Type text/javascript
 		try_files {path} /index.html
