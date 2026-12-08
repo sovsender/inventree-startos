@@ -41,7 +41,8 @@ h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
 .row .qty small{display:block;color:var(--muted);font-weight:400}
 .chev{color:var(--muted);font-size:20px}
 .thumb{width:44px;height:44px;border-radius:12px;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;font-weight:700;color:var(--muted);flex:none;overflow:hidden}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb>*{grid-area:1/1}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1}
 .search{display:flex;gap:8px}
 .search input{flex:1}
 input[type=text],input[type=search],input[type=number],input[type=password],textarea,select{width:100%;height:var(--tap);padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:17px}
@@ -53,10 +54,6 @@ label{display:block;font-size:14px;color:var(--muted);margin:14px 4px 6px}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
 .btn.block{display:flex;width:100%}
 .btn[disabled]{opacity:.45;pointer-events:none}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.tile{display:flex;flex-direction:column;gap:6px;justify-content:center;align-items:flex-start;padding:16px;min-height:92px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);font-weight:600}
-.tile .e{font-size:26px}
-.tile.big{grid-column:1/-1;background:var(--primary);border-color:var(--primary);color:var(--primary-text);flex-direction:row;align-items:center;gap:14px;min-height:76px;font-size:19px}
 .hero{padding:16px;display:flex;gap:14px;align-items:center}
 .hero .thumb{width:72px;height:72px;border-radius:14px;font-size:24px}
 .hero h2{all:unset;display:block;font-size:20px;font-weight:700}
@@ -75,7 +72,6 @@ label{display:block;font-size:14px;color:var(--muted);margin:14px 4px 6px}
 .stock .acts .btn{height:48px;padding:0;font-size:15px}
 .crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:var(--muted);font-size:14px;margin:2px 4px 10px}
 .crumbs a{padding:6px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
-.notice{padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:15px;margin:10px 0}
 .sup{padding:14px}.sup .t{font-weight:700}.sup .pb{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0;font-size:14px}.sup .pb span{white-space:nowrap}.sup-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.sup-act .btn{padding:6px 12px;font-size:14px;text-decoration:none}
 .empty{padding:28px 12px;text-align:center;color:var(--muted)}
 .err{padding:14px;border-radius:12px;background:var(--warn-bg);color:var(--danger);margin:12px 0}
@@ -177,8 +173,6 @@ const initials = (s) => String(s || '?').trim().split(/\s+/).slice(0, 2).map((w)
 const store = {
   get token() { return localStorage.getItem('inv_token') },
   set token(v) { v ? localStorage.setItem('inv_token', v) : localStorage.removeItem('inv_token') },
-  get recent() { try { return JSON.parse(localStorage.getItem('inv_recent') || '[]') } catch { return [] } },
-  set recent(v) { localStorage.setItem('inv_recent', JSON.stringify(v.slice(0, 8))) },
 }
 
 class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status } }
@@ -222,6 +216,7 @@ async function loadImages(root = document) {
   for (const img of $$('img[data-src]', root)) {
     const url = img.dataset.src
     img.removeAttribute('data-src')
+    if (!url.startsWith('/') || url.startsWith('//')) { img.remove(); continue }
     if (url.startsWith('/static/')) { img.src = url; continue }
     try {
       if (!blobs.has(url)) {
@@ -283,7 +278,7 @@ function loginView(msg) {
     e.preventDefault()
     const btn = $('#login button'); btn.disabled = true
     try {
-      const cred = btoa(unescape(encodeURIComponent($('#u').value + ':' + $('#p').value)))
+      const cred = btoa(String.fromCharCode(...new TextEncoder().encode($('#u').value + ':' + $('#p').value)))
       const r = await fetch('/api/user/token/?' + q({ name: 'mobile-' + Date.now() }), { headers: { Authorization: 'Basic ' + cred, Accept: 'application/json' } })
       const j = await r.json().catch(() => ({}))
       if (!r.ok || !j.token) throw new Error(r.status === 401 || r.status === 403 ? 'Wrong username or password.' : errText(j) || 'Sign-in failed.')
@@ -364,7 +359,6 @@ async function partView(id, focus) {
   if (mine !== current) return
   if (partCache.part?.pk !== part.pk) partTab = 'stock'
   partCache = { part, items, sps, breaks }
-  store.recent = [{ id: part.pk, name: part.name }, ...store.recent.filter((r) => r.id !== part.pk)]
   const total = items.reduce((s, i) => s + num(i.quantity), 0)
   const low = num(part.minimum_stock) > 0 && total < num(part.minimum_stock)
   app.innerHTML = shell(part.name, `
@@ -379,7 +373,7 @@ async function partView(id, focus) {
       <button class="row" data-act="maxlevel"><div class="grow"><div class="t">Maximum stock</div>
         <div class="s">${num(part.maximum_stock) > 0 ? `Up to ${fmt(part.maximum_stock)}${esc(unitOf(part))}` : 'Not set'}</div></div><span class="chev">${icon('edit', 18)}</span></button></div>
     <div class="seg" role="tablist">${[['stock', 'Stock', items.length], ['suppliers', 'Suppliers', sps.length], ['prices', 'Prices', bought.filter((i) => num(i.purchase_price) > 0).length]]
-      .map(([k, l, n]) => `<button role="tab" data-act="tab" data-tab="${k}" class="${partTab === k ? 'on' : ''}">${l}<small>${n}</small></button>`).join('')}</div>
+      .map(([k, l, n]) => `<button role="tab" aria-selected="${partTab === k}" data-act="tab" data-tab="${k}" class="${partTab === k ? 'on' : ''}">${l}<small>${n}</small></button>`).join('')}</div>
     <div class="panel" data-panel="stock" ${partTab === 'stock' ? '' : 'hidden'}>
       ${items.length ? `<div class="stocks">${items.map((i) => stockCard(i, part)).join('')}</div>` : '<div class="empty">None in stock.</div>'}
       <button class="btn primary block" data-act="newstock" style="margin-top:6px">${icon('plus', 20)}New stock entry</button></div>
@@ -408,7 +402,9 @@ function suppliersHtml(sps, breaks) {
 const spName = (sps, id) => { const sp = sps.find((x) => x.pk === id); return sp ? `${sp.supplier_detail?.name || ''} ${sp.SKU}`.trim() : '' }
 
 function historyHtml(bought, sps) {
+  /* InvenTree sorts by day only, so entries from one day are put in creation order here (higher pk = newer) */
   const rows = bought.filter((i) => i.purchase_price != null && num(i.purchase_price) > 0)
+    .sort((x, y) => (y.creation_date || '').localeCompare(x.creation_date || '') || y.pk - x.pk)
   if (!rows.length) return '<div class="empty">No purchase prices recorded yet.</div>'
   const cur = rows[0].purchase_price_currency
   const same = rows.filter((i) => i.purchase_price_currency === cur).map((i) => num(i.purchase_price))
@@ -433,7 +429,7 @@ function priceBreakSheet(spId) {
     if (!(num(qv) > 0) || pv === '' || !(num(pv) >= 0)) { $('#warn', s.el).innerHTML = '<div class="err">Enter a quantity and a price.</div>'; return }
     try {
       await api('/api/company/price-break/', { method: 'POST', body: { part: sp.pk, quantity: num(qv), price: num(pv) } })
-      s.close(); toast('Saved'); partView(partCache.part.pk)
+      s.close(); toast('Saved'); render(true)
     } catch (err) { $('#warn', s.el).innerHTML = `<div class="err">${esc(err.message)}</div>` }
   }
 }
@@ -448,8 +444,11 @@ async function browseView(id) {
     id ? api('/api/part/?' + q({ category: id, cascade: false, limit: 100 })).then(results) : [],
   ])
   if (mine !== current) return
-  const crumbs = node ? node.pathstring.split('/') : []
-  const crumbHtml = `<div class="crumbs"><a href="#/cat">All categories</a>${crumbs.map((c, i) => `› <a ${i === crumbs.length - 1 ? '' : 'href="#/cat"'}>${esc(c)}</a>`).join('')}</div>`
+  /* The API gives only the parent's id, so walk up to link each level */
+  const trail = []
+  for (let n = node; n; n = n.parent ? await api('/api/part/category/' + n.parent + '/') : null) trail.unshift(n)
+  if (mine !== current) return
+  const crumbHtml = `<div class="crumbs"><a href="#/cat">All categories</a>${trail.map((c, i) => `› <a ${i === trail.length - 1 ? '' : `href="#/cat/${c.pk}"`}>${esc(c.name)}</a>`).join('')}</div>`
   const kidRow = (k) => `<a class="row" href="#/cat/${k.pk}"><div class="thumb">${icon('grid', 22)}</div>
     <div class="grow"><div class="t">${esc(k.name)}</div><div class="s">${esc(k.description || '')}</div></div>
     <div class="qty">${fmt(k.part_count)}<small>parts</small></div></a>`
@@ -511,7 +510,8 @@ async function adjust(kind, item, qtyV, notes, location) {
 }
 
 function findItem(id) { return partCache.items.find((i) => String(i.pk) === String(id)) }
-const afterChange = (msg) => { toast(msg); partView(partCache.part.pk); refreshSide() }
+/* Refresh whatever page is open now: a save that finishes after you left the part cannot draw it over the new page, and a failed refresh shows the error page. */
+const afterChange = (msg) => { toast(msg); render(true); refreshSide() }
 
 function takeSheet(item) {
   const part = partCache.part, u = part.units || ''
@@ -555,7 +555,7 @@ function minLevelSheet() {
   quantitySheet({
     title: 'Low-stock level', sub: `${part.name}: show it on the main page when the total is below this. 0 turns it off.`, start: num(part.minimum_stock),
     unit: `${fmt(part.in_stock)}${unitOf(part)} in stock now`, label: 'Save', allowZero: true,
-    onSubmit: async (v) => { await api(`/api/part/${part.pk}/`, { method: 'PATCH', body: { minimum_stock: v } }); toast('Saved'); partView(part.pk) },
+    onSubmit: async (v) => { await api(`/api/part/${part.pk}/`, { method: 'PATCH', body: { minimum_stock: v } }); afterChange('Saved') },
   })
 }
 
@@ -564,7 +564,7 @@ function maxLevelSheet() {
   quantitySheet({
     title: 'Maximum stock', sub: `${part.name}: an upper limit for the total. 0 clears it.`, start: num(part.maximum_stock),
     unit: `${fmt(part.in_stock)}${unitOf(part)} in stock now`, label: 'Save', allowZero: true,
-    onSubmit: async (v) => { await api(`/api/part/${part.pk}/`, { method: 'PATCH', body: { maximum_stock: v } }); toast('Saved'); partView(part.pk) },
+    onSubmit: async (v) => { await api(`/api/part/${part.pk}/`, { method: 'PATCH', body: { maximum_stock: v } }); afterChange('Saved') },
   })
 }
 
@@ -659,7 +659,10 @@ function picker({ title, base, onPick, field }) {
     if (b.dataset.up) { const i = b.dataset.up; stack = i === 'root' ? [] : stack.slice(0, Number(i) + 1); return load(stack[stack.length - 1]) }
     const id = Number((b.dataset.pick ?? b.dataset.open))
     const node = (list._rows || []).find((r) => r.pk === id) || stack[stack.length - 1]
-    if (b.dataset.open) { stack.push(node); $('#ps', s.el).value = ''; return load(node) }
+    if (b.dataset.open) {
+      if ($('#ps', s.el).value.trim()) stack = [] /* a search result is not below the folder you were in */
+      stack.push(node); $('#ps', s.el).value = ''; return load(node)
+    }
     s.close(); onPick(node)
   })
   $('#ps', s.el).addEventListener('input', (e) => { clearTimeout(timer); timer = setTimeout(() => load(null, e.target.value.trim()), 250) })
@@ -668,7 +671,7 @@ function picker({ title, base, onPick, field }) {
 const pickLocation = (onPick, title = 'Choose a location') => picker({ title, base: '/api/stock/location/', onPick, field: 'loc' })
 /* With exactly one stock location on the server, new stock goes there; otherwise it is left without one. */
 let onlyLoc
-const onlyLocation = () => (onlyLoc ||= api('/api/stock/location/?' + q({ limit: 2 })).then((j) => { const r = results(j); return r.length === 1 && (j.count ?? r.length) === 1 ? r[0].pk : null }).catch(() => { onlyLoc = null; return null }))
+const onlyLocation = () => (onlyLoc ||= api('/api/stock/location/?' + q({ limit: 2 })).then((j) => { const r = results(j); return r.length === 1 && (j.count ?? r.length) === 1 && !r[0].structural ? r[0].pk : null }).catch(() => { onlyLoc = null; return null }))
 const pickCategory = (onPick) => picker({ title: 'Choose a category', base: '/api/part/category/', onPick, field: 'cat' })
 
 function newStockSheet() {
@@ -691,6 +694,8 @@ function newStockSheet() {
   const go = $('#go', s.el), qty = $('#nq', s.el), sp = $('#nsp', s.el), su = $('#nsu', s.el), sk = $('#nsk', s.el), sn = $('#nsn', s.el), pr = $('#npr', s.el), pk = $('#npk', s.el)
   const isNew = () => sp.value === 'new'
   const newSup = () => su.value === 'newsup'
+  let suppliers = []
+  const supplierByName = (n) => suppliers.find((x) => x.name.trim().toLowerCase() === n.trim().toLowerCase())
   /* A supplier part with a pack size makes InvenTree ask whether the number is packs or items (use_pack_size). */
   const packSize = () => { const n = Number(sps[sp.value]?.pack_quantity_native); return n > 0 ? n : 1 }
   const check = () => {
@@ -711,6 +716,7 @@ function newStockSheet() {
       ])
       results(parts).forEach((r) => { sps[r.pk] = r })
       sp.innerHTML = '<option value="">None</option>' + results(parts).map((r) => `<option value="${r.pk}">${esc(r.SKU)} · ${esc(r.supplier_detail?.name || '')}</option>`).join('') + (part.purchaseable ? '<option value="new">New supplier part…</option>' : '')
+      suppliers = results(sups)
       su.innerHTML = '<option value="">Choose a supplier</option>' + results(sups).map((r) => `<option value="${r.pk}">${esc(r.name)}</option>`).join('') + '<option value="newsup">New supplier…</option>'
     } catch (e) { toast(e.message, true) }
   })()
@@ -723,7 +729,7 @@ function newStockSheet() {
       const body = { part: part.pk, quantity: num(qty.value) }
       const loc = await onlyLocation(); if (loc) body.location = loc
       if (isNew()) {
-        if (newSup()) { const c = await api('/api/company/', { method: 'POST', body: { name: sn.value.trim(), is_supplier: true } }); su.insertAdjacentHTML('beforeend', `<option value="${c.pk}">${esc(c.name)}</option>`); su.value = String(c.pk) }
+        if (newSup()) { const c = supplierByName(sn.value) || await api('/api/company/', { method: 'POST', body: { name: sn.value.trim(), is_supplier: true } }); su.insertAdjacentHTML('beforeend', `<option value="${c.pk}">${esc(c.name)}</option>`); su.value = String(c.pk) }
         created = created || (await api('/api/company/part/', { method: 'POST', body: { part: part.pk, supplier: Number(su.value), SKU: sk.value.trim() } }))
         body.supplier_part = created.pk
       } else if (sp.value) body.supplier_part = Number(sp.value)
@@ -783,7 +789,9 @@ async function refreshSide() {
     $('#sideout').onclick = () => { store.token = null; location.hash = '#/'; render() }
   }
   const term = $('#sideq').value.trim(), mine = ++sideSeq
-  const parts = results(await api('/api/part/?' + q(term ? { search: term, limit: 40 } : { low_stock: true, active: true, limit: 100, ordering: 'name' })))
+  let parts
+  try { parts = results(await api('/api/part/?' + q(term ? { search: term, limit: 40 } : { low_stock: true, active: true, limit: 100, ordering: 'name' }))) }
+  catch (e) { if (mine === sideSeq && e.status !== 401) $('#sidelist').innerHTML = `<div class="err">${esc(e.message)}</div>`; return }
   if (mine !== sideSeq) return
   $('#sidelist').innerHTML = `<h2>${term ? `Results (${parts.length})` : `Running low (${parts.length})`}</h2>` +
     (parts.length ? `<div class="list">${parts.map(partRow).join('')}</div>` : `<div class="empty">${term ? 'No parts match.' : 'Nothing is running low.'}</div>`)
@@ -801,14 +809,14 @@ document.addEventListener('click', (e) => {
   if (act === 'newstock') newStockSheet()
   if (act === 'minlevel') minLevelSheet()
   if (act === 'maxlevel') maxLevelSheet()
-  if (act === 'tab') { partTab = b.dataset.tab; $$('.seg button').forEach((x) => x.classList.toggle('on', x === b)); $$('.panel').forEach((x) => { x.hidden = x.dataset.panel !== partTab }) }
+  if (act === 'tab') { partTab = b.dataset.tab; $$('.seg button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b) }); $$('.panel').forEach((x) => { x.hidden = x.dataset.panel !== partTab }) }
   if (act === 'editpart') editPartSheet()
   if (act === 'addbreak') priceBreakSheet(b.dataset.sp)
   const item = b.dataset.item && findItem(b.dataset.item)
   if (item) ({ take: takeSheet, addq: addSheet, count: countSheet, move: moveSheet })[act]?.(item)
 })
 
-async function render() {
+async function render(keep) {
   $('#layer').innerHTML = ''
   const mine = ++current
   if (!store.token) { refreshSide(); return loginView() }
@@ -817,7 +825,7 @@ async function render() {
   const qs = new URLSearchParams((location.hash.split('?')[1]) || '')
   try {
     if (route === 'search') await searchView(decodeURIComponent(a))
-    else if (route === 'part') await partView(a, qs.get('item'))
+    else if (route === 'part') await partView(a, keep ? null : qs.get('item'))
     else if (route === 'cat') await browseView(a)
     else if (route === 'new') newView()
     else await homeView()
@@ -825,9 +833,9 @@ async function render() {
     if (err.status === 401 || mine !== current) return
     app.innerHTML = shell('Problem', `<div class="err">${esc(err.message)}</div><button class="btn block" onclick="render()">Try again</button>`)
   }
-  window.scrollTo(0, 0); $('.app') && ($('.app').scrollTop = 0)
+  if (!keep) { window.scrollTo(0, 0); $('.app') && ($('.app').scrollTop = 0) }
 }
-window.addEventListener('hashchange', render)
+window.addEventListener('hashchange', () => render())
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/m/sw.js').catch(() => {})
 render()
 </script>
