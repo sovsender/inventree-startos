@@ -21,13 +21,13 @@ export const genSecret = () =>
 export const appMounts = () =>
   sdk.Mounts.of()
     .mountVolume({
-      volumeId: 'main',
+      volume: sdk.volumes.main,
       subpath: null,
       mountpoint: dataDir,
       readonly: false,
     })
     .mountVolume({
-      volumeId: 'venv',
+      volume: sdk.volumes.venv,
       subpath: null,
       mountpoint: venvDir,
       readonly: false,

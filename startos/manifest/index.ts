@@ -13,7 +13,7 @@ export const manifest = setupManifest({
   volumes: ['main', 'db', 'venv', 'startos'],
   images: {
     inventree: {
-      source: { dockerTag: 'inventree/inventree:1.7.5' },
+      source: { dockerTag: 'inventree/inventree:1.7.7' },
       arch: ['x86_64', 'aarch64'],
     },
     postgres: {

@@ -103,7 +103,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     effects,
     { imageId: 'postgres' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'db',
+      volume: sdk.volumes.db,
       subpath: null,
       mountpoint: '/var/lib/postgresql',
       readonly: false,
@@ -299,7 +299,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         { imageId: 'caddy' },
         sdk.Mounts.of()
           .mountVolume({
-            volumeId: 'main',
+            volume: sdk.volumes.main,
             subpath: null,
             mountpoint: '/var/www/data',
             readonly: true,
