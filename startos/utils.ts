@@ -153,6 +153,9 @@ export const appEnv = (dbPassword: string): Record<string, string> => ({
   INVENTREE_AUTO_UPDATE: 'False',
   // The web page otherwise refuses to load on phones
   INVENTREE_FRONTEND_SETTINGS: JSON.stringify({ mobile_mode: 'allow-always' }),
+  // The phone page signs in with a name and password. InvenTree 1.8 turns that off
+  // for the API in the config file of a new installation
+  INVENTREE_AUTH_METHODS: JSON.stringify({ basic: true }),
   INVENTREE_LOG_LEVEL: 'WARNING',
 })
 
