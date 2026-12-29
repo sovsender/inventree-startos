@@ -41,6 +41,10 @@ const gunicornConfPy = `import gc
 with open('/home/inventree/gunicorn.conf.py') as f:
     exec(f.read())
 
+# Longer than Caddy keeps an idle connection (2 minutes). At gunicorn's default
+# of 2 seconds, Caddy can send a request just as it closes, which fails with a 502
+keepalive = 180
+
 
 def when_ready(server):
     gc.collect()

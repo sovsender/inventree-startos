@@ -30,8 +30,6 @@ Open a part to see where it is and to take, add, count or move stock, or to crea
 - On the **Suppliers** tab, see the part's suppliers (supplier, SKU, pack size, a link to the supplier's page, and any price breaks) and add a price break to a supplier part with **Price break**. On the **Prices** tab, the price history lists the purchase prices from your stock entries, newest first, with the latest, lowest and highest price. A price is per item, so a price entered per pack shows divided by the pack size.
 - **Edit** the part with the pencil icon: name, description, category, picture, and whether it is active, purchaseable, consumable or locked. A part you turn off (inactive) leaves the running-low list, but search still finds it so you can turn it back on. Keep **Purchaseable** on for parts you buy, because a part that is not purchaseable cannot get a new supplier part.
 
-Users other than `admin` need the **Change** permission for stock in their group to take, add, count or move stock, and the **Add** permission to create new entries.
-
 You can also search parts and browse categories. Taking everything from a stock entry asks you to confirm, because InvenTree then removes the empty entry. To keep it on your home screen, use your browser's **Install app** or **Add to Home Screen** option, which needs a secure (https) connection your phone trusts. The normal web interface is unchanged.
 
 ## Printing labels
